@@ -3,6 +3,7 @@ import type { ModuleOptions } from '@i18n-micro/types'
 import { describe, expect, test } from 'vitest'
 import {
   domainPayloadFilter,
+  embeddedPayloadIgnore,
   getStaticPayloadWarning,
   getTranslationPayloadMisconfigurationWarnings,
   getTranslationPayloadSizeWarning,
@@ -85,6 +86,13 @@ describe('translationPayloads build options', () => {
     expect(shouldRegisterNitroServerAssets(serverOnly, false)).toBe(true)
     const withPublic = resolveTranslationPayloadOptions({ translationPayloads: { serverAssets: true, publicAssets: true } })
     expect(shouldCopyTranslationPayloadsToPublic(withPublic, false)).toBe(true)
+  })
+
+  test('without page locales the server bundle leaves out the premerged root copy, and nothing else', () => {
+    const premerged = resolveTranslationPayloadOptions({})
+    expect(embeddedPayloadIgnore(premerged, true)).toEqual(['__root/**'])
+    expect(embeddedPayloadIgnore(premerged, false)).toEqual([])
+    expect(embeddedPayloadIgnore(resolveTranslationPayloadOptions({ translationPayloads: { mode: 'source' } }), true)).toEqual([])
   })
 
   test('a per-domain build publishes its own locales, in both layouts', () => {

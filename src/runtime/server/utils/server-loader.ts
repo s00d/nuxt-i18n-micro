@@ -97,8 +97,11 @@ function cached(key: string, read: () => Promise<Loaded>): Promise<ServerTransla
 
 const isEmbeddedRead = () => embeddedPayloads && !resolveServerHost()
 
+/** The chunk a page with no file of its own reads. Without page locales that is `index`, and the server bundle holds no root copy. */
+const rootPage = (config: ResolvedI18nConfig) => (config.disablePageLocales ? 'index' : PREMERGED_ROOT_PAGE)
+
 const rootChunk = (locale: string, config: ResolvedI18nConfig) =>
-  cached(`${locale}:${PREMERGED_ROOT_PAGE}`, () => readChunk(locale, PREMERGED_ROOT_PAGE, config))
+  cached(`${locale}:${rootPage(config)}`, () => readChunk(locale, rootPage(config), config))
 
 /** What the local level misses comes here: the source, behind the shared layer when one is on. */
 function readChunk(locale: string, page: string, config: ResolvedI18nConfig): Promise<Loaded> {
@@ -117,7 +120,7 @@ async function readThroughShared(key: string, locale: string, page: string, conf
   if (shared) return { entry }
   const json = JSON.stringify(entry.data)
   if (json === '{}') return { entry }
-  if (page === PREMERGED_ROOT_PAGE) {
+  if (page === rootPage(config)) {
     await writeSharedChunk(key, json, config)
     return { entry }
   }
@@ -168,7 +171,7 @@ async function load(locale: string, page: string, config: ResolvedI18nConfig): P
   // a page payload always carries the root keys: an empty one means the page has no folder,
   // and it shares the root entry (made-up page names cannot add entries)
   const own = toTranslations(await readPayload(toPremergedStorageKey(page, locale)))
-  if (Object.keys(own).length || page === PREMERGED_ROOT_PAGE) return settle(locale, page, own, config)
+  if (Object.keys(own).length || page === rootPage(config)) return settle(locale, page, own, config)
   return { entry: await rootChunk(locale, config), shared: true }
 }
 

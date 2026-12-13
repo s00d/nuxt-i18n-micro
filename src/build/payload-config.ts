@@ -1,6 +1,6 @@
 import { basename, dirname, join, relative } from 'node:path'
 import type { ModuleOptions } from '@i18n-micro/types'
-import { buildFallbackLocaleChain, type SourceLocaleInfo } from '@i18n-micro/utils/merge-source'
+import { buildFallbackLocaleChain, PREMERGED_ROOT_PAGE, type SourceLocaleInfo } from '@i18n-micro/utils/merge-source'
 
 export type TranslationPayloadMode = 'premerged' | 'source'
 
@@ -147,6 +147,14 @@ export function shouldReadPayloadsFromPublicDir(nitroOptions: {
  */
 export function shouldRegisterNitroServerAssets(translationPayloads: ResolvedTranslationPayloadOptions, readsPublicDir: boolean): boolean {
   return !readsPublicDir && translationPayloads.serverAssets
+}
+
+/**
+ * What the server bundle leaves out of the payload tree. Without page locales the server reads `index` as the root, so the
+ * premerged `__root` copy is only for the browser's fallback, which public/ serves.
+ */
+export function embeddedPayloadIgnore(translationPayloads: ResolvedTranslationPayloadOptions, disablePageLocales: boolean): string[] {
+  return disablePageLocales && translationPayloads.mode === 'premerged' ? [`${PREMERGED_ROOT_PAGE}/**`] : []
 }
 
 export function hasLocalTranslationPayloadOutput(translationPayloads: ResolvedTranslationPayloadOptions): boolean {

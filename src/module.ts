@@ -24,6 +24,7 @@ import type {
 import { buildTranslationSourceLayers, type PreMergeLocaleInfo, preMergeLocales } from './build/build'
 import {
   domainPayloadFilter,
+  embeddedPayloadIgnore,
   getStaticPayloadWarning,
   getTranslationPayloadMisconfigurationWarnings,
   getTranslationPayloadSizeWarning,
@@ -899,6 +900,7 @@ declare module '#i18n-internal/payload-source' {
           baseName: 'i18n',
           // Same layout as public (`mode`): premerged matrix or compact source.
           dir: publicAssetsDir,
+          ignore: embeddedPayloadIgnore(translationPayloads, !!options.disablePageLocales),
         })
       }
 

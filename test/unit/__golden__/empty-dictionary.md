@@ -15,6 +15,8 @@
 - root fine, page 200 {} → applied=false shown=en:Hello asked=[de/index] cache{page=- root=-} warned=1 | again applied=false asked=[de/index] | next tab shown=de:Hallo asked=[de/index,de/__root]
 - root fine, page 200 null → applied=true shown=de:Hallo asked=[de/index,de/__root] cache{page=- root={"hello":"Hallo"}} warned=0 | again applied=true asked=[] | next tab shown=de:Hallo asked=[de/index]
 - root fine, page 503 → applied=false shown=en:Hello asked=[de/index] cache{page=- root=-} warned=1 | again applied=false asked=[de/index] | next tab shown=de:Hallo asked=[de/index,de/__root]
+- root fine, page 200 with no body → applied=false shown=en:Hello asked=[de/index] cache{page=- root=-} warned=1 | again applied=false asked=[de/index] | next tab shown=de:Hallo asked=[de/index,de/__root]
+- 200 with no body for both files → applied=false shown=en:Hello asked=[de/index] cache{page=- root=-} warned=1 | again applied=false asked=[de/index] | next tab shown=de:hello asked=[de/index,de/__root]
 - root fine, page 404 → applied=true shown=de:Hallo asked=[de/index,de/__root] cache{page=- root={"hello":"Hallo"}} warned=0 | again applied=true asked=[] | next tab shown=de:Hallo asked=[de/index]
 - root 200 {}, page 404 → applied=false shown=en:Hello asked=[de/index,de/__root] cache{page=- root=-} warned=1 | again applied=false asked=[de/index,de/__root] | next tab shown=de:hello asked=[de/index,de/__root,de/__root]
 - root 200 {}, page fine → applied=true shown=de:Hallo asked=[de/index] cache{page={"hello":"Hallo"} root=-} warned=0 | again applied=true asked=[] | next tab shown=de:Hallo asked=[]
@@ -39,6 +41,8 @@
 - root fine, page 200 {} → applied=false shown=en:Hello asked=[de/__root,de/index] cache{page=- root={"hello":"Hallo"}} warned=1 | again applied=false asked=[de/index] | next tab shown=de:Hallo asked=[de/index]
 - root fine, page 200 null → applied=true shown=de:Hallo asked=[de/__root,de/index] cache{page=- root={"hello":"Hallo"}} warned=0 | again applied=true asked=[] | next tab shown=de:Hallo asked=[de/index]
 - root fine, page 503 → applied=false shown=en:Hello asked=[de/__root,de/index] cache{page=- root={"hello":"Hallo"}} warned=1 | again applied=false asked=[de/index] | next tab shown=de:Hallo asked=[de/index]
+- root fine, page 200 with no body → applied=false shown=en:Hello asked=[de/__root,de/index] cache{page=- root={"hello":"Hallo"}} warned=1 | again applied=false asked=[de/index] | next tab shown=de:Hallo asked=[de/index]
+- 200 with no body for both files → applied=false shown=en:Hello asked=[de/__root,de/index] cache{page=- root=-} warned=1 | again applied=false asked=[de/__root,de/index] | next tab shown=de:hello asked=[de/__root,de/index,de/__root]
 - root fine, page 404 → applied=true shown=de:Hallo asked=[de/__root,de/index] cache{page=- root={"hello":"Hallo"}} warned=0 | again applied=true asked=[] | next tab shown=de:Hallo asked=[de/index]
 - root 200 {}, page 404 → applied=false shown=en:Hello asked=[de/__root,de/index,de/__root] cache{page=- root=-} warned=1 | again applied=false asked=[de/__root,de/index,de/__root] | next tab shown=de:hello asked=[de/__root,de/index,de/__root,de/__root]
 - root 200 {}, page fine → applied=true shown=de:Hallo asked=[de/__root,de/index] cache{page={"hello":"Hallo"} root=-} warned=0 | again applied=true asked=[] | next tab shown=de:Hallo asked=[]
@@ -63,6 +67,8 @@
 - root fine, page 200 {} → applied=true shown=de:Hallo asked=[de/index,de/__root] standIn=true cache{page=- root={"hello":"Hallo"}} warned=1 | next tab shown=de:Hallo asked=[de/index]
 - root fine, page 200 null → applied=true shown=de:Hallo asked=[de/index,de/__root] standIn=false cache{page=- root={"hello":"Hallo"}} warned=0 | next tab shown=de:Hallo asked=[de/index]
 - root fine, page 503 → applied=true shown=de:Hallo asked=[de/index,de/__root] standIn=true cache{page=- root={"hello":"Hallo"}} warned=1 | next tab shown=de:Hallo asked=[de/index]
+- root fine, page 200 with no body → applied=true shown=de:Hallo asked=[de/index,de/__root] standIn=true cache{page=- root={"hello":"Hallo"}} warned=1 | next tab shown=de:Hallo asked=[de/index]
+- 200 with no body for both files → applied=true shown=de:hello asked=[de/index,de/__root] standIn=false cache{page=- root=-} warned=2 | next tab shown=de:hello asked=[de/index,de/__root]
 - root fine, page 404 → applied=true shown=de:Hallo asked=[de/index,de/__root] standIn=false cache{page=- root={"hello":"Hallo"}} warned=0 | next tab shown=de:Hallo asked=[de/index]
 - root 200 {}, page 404 → applied=true shown=de:hello asked=[de/index,de/__root,de/__root] standIn=false cache{page=- root=-} warned=2 | next tab shown=de:hello asked=[de/index,de/__root,de/__root]
 - root 200 {}, page fine → applied=true shown=de:Hallo asked=[de/index] standIn=false cache{page={"hello":"Hallo"} root=-} warned=0 | next tab shown=de:Hallo asked=[]
@@ -87,6 +93,8 @@
 - root fine, page 200 {} → applied=true shown=de:Hallo asked=[de/__root,de/index] standIn=true cache{page=- root={"hello":"Hallo"}} warned=1 | next tab shown=de:Hallo asked=[de/index]
 - root fine, page 200 null → applied=true shown=de:Hallo asked=[de/__root,de/index] standIn=false cache{page=- root={"hello":"Hallo"}} warned=0 | next tab shown=de:Hallo asked=[de/index]
 - root fine, page 503 → applied=true shown=de:Hallo asked=[de/__root,de/index] standIn=true cache{page=- root={"hello":"Hallo"}} warned=1 | next tab shown=de:Hallo asked=[de/index]
+- root fine, page 200 with no body → applied=true shown=de:Hallo asked=[de/__root,de/index] standIn=true cache{page=- root={"hello":"Hallo"}} warned=1 | next tab shown=de:Hallo asked=[de/index]
+- 200 with no body for both files → applied=true shown=de:hello asked=[de/__root,de/index,de/__root] standIn=false cache{page=- root=-} warned=2 | next tab shown=de:hello asked=[de/__root,de/index,de/__root]
 - root fine, page 404 → applied=true shown=de:Hallo asked=[de/__root,de/index] standIn=false cache{page=- root={"hello":"Hallo"}} warned=0 | next tab shown=de:Hallo asked=[de/index]
 - root 200 {}, page 404 → applied=true shown=de:hello asked=[de/__root,de/index,de/__root,de/__root] standIn=false cache{page=- root=-} warned=2 | next tab shown=de:hello asked=[de/__root,de/index,de/__root,de/__root]
 - root 200 {}, page fine → applied=true shown=de:Hallo asked=[de/__root,de/index] standIn=false cache{page={"hello":"Hallo"} root=-} warned=0 | next tab shown=de:Hallo asked=[]
@@ -111,6 +119,8 @@
 - root fine, page 200 {} → applied=true shown=de:hello asked=[de/index] standIn=false cache{page=- root=-} warned=0
 - root fine, page 200 null → applied=true shown=de:Hallo asked=[de/index,de/__root] standIn=false cache{page=- root=-} warned=0
 - root fine, page 503 → applied=true shown=de:Hallo asked=[de/index,de/__root] standIn=true cache{page=- root=-} warned=1
+- root fine, page 200 with no body → applied=true shown=de:Hallo asked=[de/index,de/__root] standIn=true cache{page=- root=-} warned=1
+- 200 with no body for both files → applied=true shown=de:hello asked=[de/index,de/__root] standIn=false cache{page=- root=-} warned=2
 - root fine, page 404 → applied=true shown=de:Hallo asked=[de/index,de/__root] standIn=false cache{page=- root=-} warned=0
 - root 200 {}, page 404 → applied=true shown=de:hello asked=[de/index,de/__root] standIn=false cache{page=- root=-} warned=0
 - root 200 {}, page fine → applied=true shown=de:Hallo asked=[de/index] standIn=false cache{page=- root=-} warned=0
@@ -135,6 +145,8 @@
 - root fine, page 200 {} → applied=true shown=de:hello asked=[de/index] standIn=false cache{page=- root=-} warned=0
 - root fine, page 200 null → applied=true shown=de:Hallo asked=[de/index,de/__root] standIn=false cache{page=- root=-} warned=0
 - root fine, page 503 → applied=threw([i18n] Translation load failed: de index) shown=-:hello asked=[de/index] standIn=false cache{page=- root=-} warned=1
+- root fine, page 200 with no body → applied=threw([i18n] Translation load failed: de index) shown=-:hello asked=[de/index] standIn=false cache{page=- root=-} warned=1
+- 200 with no body for both files → applied=threw([i18n] Translation load failed: de index) shown=-:hello asked=[de/index] standIn=false cache{page=- root=-} warned=1
 - root fine, page 404 → applied=true shown=de:Hallo asked=[de/index,de/__root] standIn=false cache{page=- root=-} warned=0
 - root 200 {}, page 404 → applied=true shown=de:hello asked=[de/index,de/__root] standIn=false cache{page=- root=-} warned=0
 - root 200 {}, page fine → applied=true shown=de:Hallo asked=[de/index] standIn=false cache{page=- root=-} warned=0
@@ -159,6 +171,7 @@
 - no files (404) → during shown=de:hello | en→de again shown=de:hello asked=[] | next tab shown=de:Hallo asked=[de/index] | reload shown=de:Hallo asked=[de/index]
 - 200 {} for both files (#326) → during shown=en:Hello | en→de again shown=de:Hallo asked=[de/index] | next tab shown=de:Hallo asked=[] | reload shown=de:Hallo asked=[de/index]
 - root fine, page 200 {} → during shown=en:Hello | en→de again shown=de:Hallo asked=[de/index] | next tab shown=de:Hallo asked=[] | reload shown=de:Hallo asked=[de/index]
+- root fine, page 200 with no body → during shown=en:Hello | en→de again shown=de:Hallo asked=[de/index] | next tab shown=de:Hallo asked=[] | reload shown=de:Hallo asked=[de/index]
 - root 200 {}, page 404 → during shown=en:Hello | en→de again shown=de:Hallo asked=[de/index] | next tab shown=de:Hallo asked=[] | reload shown=de:Hallo asked=[de/index]
 
 ## Client: the host recovers after a bad answer to the switch (rootDelta)
@@ -167,4 +180,5 @@
 - no files (404) → during shown=de:hello | en→de again shown=de:hello asked=[] | next tab shown=de:Hallo asked=[de/__root,de/index] | reload shown=de:Hallo asked=[de/__root,de/index]
 - 200 {} for both files (#326) → during shown=en:Hello | en→de again shown=de:Hallo asked=[de/__root,de/index] | next tab shown=de:Hallo asked=[] | reload shown=de:Hallo asked=[de/__root,de/index]
 - root fine, page 200 {} → during shown=en:Hello | en→de again shown=de:Hallo asked=[de/index] | next tab shown=de:Hallo asked=[] | reload shown=de:Hallo asked=[de/__root,de/index]
+- root fine, page 200 with no body → during shown=en:Hello | en→de again shown=de:Hallo asked=[de/index] | next tab shown=de:Hallo asked=[] | reload shown=de:Hallo asked=[de/__root,de/index]
 - root 200 {}, page 404 → during shown=en:Hello | en→de again shown=de:Hallo asked=[de/__root,de/index] | next tab shown=de:Hallo asked=[] | reload shown=de:Hallo asked=[de/__root,de/index]

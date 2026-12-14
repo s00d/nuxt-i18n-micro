@@ -8,8 +8,11 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { NuxtI18n, NuxtTranslationLoader } from '../../src/runtime/utils/nuxt-i18n'
 import { translationStorage, type LoadOptions } from '../../src/runtime/utils/storage'
 
-/** A body, a `200 null`, or a status. On the server 404 and `null` are both the loader's `null`, 503 a throw. */
-type Answer = Record<string, unknown> | null | 404 | 503
+/**
+ * A body, a `200 null`, a 200 with no body (`''`, what `$fetch` returns for one), or a status. On the server 404 and `null`
+ * are both the loader's `null`; 503 and no body a throw, as the server loader reads no body as an unmarked `{}`.
+ */
+type Answer = Record<string, unknown> | null | '' | 404 | 503
 /** `locale/page` to the host's answer. A missing entry is a 404. */
 type Host = Record<string, Answer>
 type Side = 'client' | 'server'
@@ -45,6 +48,7 @@ function serve(host: Host) {
   const serverLoad: LoadOptions['serverLoad'] = async (locale, page) => {
     const body = answer(locale, page)
     if (body === 503) throw status(503)
+    if (body === '') throw new TypeError(`[i18n] Empty translation payload: ${locale}:${page}`)
     return body === 404 ? null : structuredClone(body)
   }
   return { state, serverLoad }
@@ -164,6 +168,8 @@ const HOSTS: [string, Host][] = [
   ['root fine, page 200 {}', { [`de/${ROOT}`]: { hello: 'Hallo' }, 'de/index': {} }],
   ['root fine, page 200 null', { [`de/${ROOT}`]: { hello: 'Hallo' }, 'de/index': null }],
   ['root fine, page 503', { [`de/${ROOT}`]: { hello: 'Hallo' }, 'de/index': 503 }],
+  ['root fine, page 200 with no body', { [`de/${ROOT}`]: { hello: 'Hallo' }, 'de/index': '' }],
+  ['200 with no body for both files', { [`de/${ROOT}`]: '', 'de/index': '' }],
   ['root fine, page 404', { [`de/${ROOT}`]: { hello: 'Hallo' } }],
   ['root 200 {}, page 404', { [`de/${ROOT}`]: {} }],
   ['root 200 {}, page fine', { [`de/${ROOT}`]: {}, 'de/index': { hello: 'Hallo' } }],
@@ -188,6 +194,7 @@ const RECOVERY: [string, Host][] = [
   ['no files (404)', {}],
   ['200 {} for both files (#326)', { [`de/${ROOT}`]: {}, 'de/index': {} }],
   ['root fine, page 200 {}', { [`de/${ROOT}`]: { hello: 'Hallo' }, 'de/index': {} }],
+  ['root fine, page 200 with no body', { [`de/${ROOT}`]: { hello: 'Hallo' }, 'de/index': '' }],
   ['root 200 {}, page 404', { [`de/${ROOT}`]: {} }],
 ]
 

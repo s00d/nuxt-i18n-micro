@@ -548,6 +548,18 @@ describe('remote host', () => {
     expect(fetcher.mock.calls.filter(([path]) => String(path).includes('/empty/'))).toHaveLength(1)
   })
 
+  test.for(['', undefined])('a host answering an empty body (%j) is a failed read: nothing cached, the next read asks again', async (body) => {
+    // `fetchTranslationPayloadFromHost` turns no body into `{}`: unmarked, so no dictionary (#326)
+    const fetcher = vi.fn(async (_path: string) => body)
+    vi.stubGlobal('$fetch', fetcher)
+    const load = await instance()
+    await expect(load('en', 'about')).rejects.toThrow('[i18n] Empty translation payload')
+    expect(mount.values.size).toBe(0)
+    const calls = fetcher.mock.calls.length
+    await expect(load('en', 'about')).rejects.toThrow('[i18n] Empty translation payload')
+    expect(fetcher.mock.calls.length).toBeGreaterThan(calls)
+  })
+
   test('three instances, one fetch per chunk', async () => {
     const fetcher = vi.fn(async (path: string) => (path.includes('/about/') ? { hello: 'Hello', about: 'About' } : { hello: 'Hello' }))
     vi.stubGlobal('$fetch', fetcher)

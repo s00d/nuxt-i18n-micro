@@ -84,6 +84,14 @@ describe('/_locales', () => {
     expect(e.node.res.getHeader('cache-control')).toBe('public, max-age=0, must-revalidate')
   })
 
+  test('the dictionary is returned, not sent: a sent response reaches beforeResponse and its header writes throw (#325)', async () => {
+    state.load.mockResolvedValue({ data: { a: 1 }, json: '{"a":1}' })
+    const e = request()
+    expect(await (await route())(e)).toBe('{"a":1}')
+    expect(e.node.res.headersSent).toBe(false)
+    expect(e.context.i18nPayloadRoute).toBe(true)
+  })
+
   test('a dictionary with the current ?v= is', async () => {
     state.load.mockResolvedValue({ data: { a: 1 }, json: '{"a":1}' })
     const e = request()

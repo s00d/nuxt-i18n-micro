@@ -14,7 +14,7 @@ vi.mock('../../src/runtime/server/utils/server-loader', () => ({ resolveServerHo
 
 type Hook = (event: H3Event) => void
 
-async function respond(url: string, statusCode = 200) {
+async function respond(url: string, statusCode = 200, routeAnswered = false) {
   const { default: plugin } = await import('../../src/runtime/server/plugins/payload-cache')
   let hook: Hook | undefined
   ;(plugin as unknown as (app: { hooks: { hook: (name: string, run: Hook) => void } }) => void)({ hooks: { hook: (_name, run) => (hook = run) } })
@@ -23,7 +23,9 @@ async function respond(url: string, statusCode = 200) {
   const res = new ServerResponse(req)
   res.statusCode = statusCode
   res.setHeader('Content-Length', '10')
-  hook!(createEvent(req, res))
+  const event = createEvent(req, res)
+  if (routeAnswered) event.context.i18nPayloadRoute = true
+  hook!(event)
   return res
 }
 
@@ -53,4 +55,10 @@ test('a failed response and any other path stay as they are', async () => {
 test('`httpCacheControl: false` sets no header of its own', async () => {
   state.config.httpCacheControl = false
   expect((await respond(`${FILE}?v=abc`)).getHeader('Cache-Control')).toBeUndefined()
+})
+
+test('a response of the `/_locales` route keeps the header the route set (#325)', async () => {
+  const res = await respond(`${FILE}?v=abc`, 200, true)
+  expect(res.getHeader('Cache-Control')).toBeUndefined()
+  expect(res.getHeader('Content-Length')).toBe('10')
 })

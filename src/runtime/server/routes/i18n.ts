@@ -1,7 +1,7 @@
 import { isEnabledLocale } from '@i18n-micro/utils/active-locales'
-import { createError, defineEventHandler, getRouterParam, send, setResponseHeader } from 'h3'
+import { createError, defineEventHandler, getRouterParam, setResponseHeader } from 'h3'
 import { getI18nServerConfig } from '../utils/locale-detector'
-import { payloadCacheControl } from '../utils/payload-cache'
+import { payloadCacheControl, ROUTE_ANSWERED } from '../utils/payload-cache'
 import { loadTranslationsFromServer, NO_FILE } from '../utils/server-loader'
 
 /**
@@ -50,6 +50,8 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  // Await without return: typed `$fetch` must not Serialize `send()`'s ReturnType (TS2321).
-  await send(event, json)
+  event.context[ROUTE_ANSWERED] = true
+  // returned, not `send()`: a sent response still reaches `beforeResponse`, whose header writes then throw
+  // ERR_HTTP_HEADERS_SENT (#325). `json` is a string, so typed `$fetch` infers `string`
+  return json
 })

@@ -150,11 +150,16 @@ export function shouldRegisterNitroServerAssets(translationPayloads: ResolvedTra
 }
 
 /**
- * What the server bundle leaves out of the payload tree. Without page locales the server reads `index` as the root, so the
- * premerged `__root` copy is only for the browser's fallback, which public/ serves.
+ * The top folders of the payload tree the server bundle leaves out. Without page locales the server reads `index` as the
+ * root, so the premerged `__root` copy is only for the browser's fallback, which public/ serves.
  */
+export function embeddedPayloadSkippedDirs(translationPayloads: ResolvedTranslationPayloadOptions, disablePageLocales: boolean): string[] {
+  return disablePageLocales && translationPayloads.mode === 'premerged' ? [PREMERGED_ROOT_PAGE] : []
+}
+
+/** The same folders as Nitro `serverAssets` ignore globs. */
 export function embeddedPayloadIgnore(translationPayloads: ResolvedTranslationPayloadOptions, disablePageLocales: boolean): string[] {
-  return disablePageLocales && translationPayloads.mode === 'premerged' ? [`${PREMERGED_ROOT_PAGE}/**`] : []
+  return embeddedPayloadSkippedDirs(translationPayloads, disablePageLocales).map((dir) => `${dir}/**`)
 }
 
 export function hasLocalTranslationPayloadOutput(translationPayloads: ResolvedTranslationPayloadOptions): boolean {

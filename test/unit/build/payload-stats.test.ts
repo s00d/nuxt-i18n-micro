@@ -123,4 +123,14 @@ describe('translation payload files after the build', () => {
     // a function platform has no limit in this range
     expect(warn('vercel', 'embed-big')).toBeNull()
   })
+
+  test('a folder the bundle leaves out costs nothing against the limit', () => {
+    const noise = (bytes: number) => randomBytes(bytes).toString('base64')
+    write('embed-skip/index/en/data.json', { a: noise(600_000) })
+    write('embed-skip/__root/en/data.json', { a: noise(600_000) })
+    const dir = join(root, 'embed-skip')
+    // both copies: over Vercel Edge's 1 MB in gzip; the root left out: under it
+    expect(getEmbeddedPayloadSizeWarning('vercel-edge', dir, 'premerged')).toMatch(/MB gzip/)
+    expect(getEmbeddedPayloadSizeWarning('vercel-edge', dir, 'premerged', ['__root'])).toBeNull()
+  })
 })

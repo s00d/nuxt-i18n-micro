@@ -10,7 +10,7 @@ import { afterAll, afterEach, describe, expect, test, vi } from 'vitest'
 import { preMergeLocales } from '../../src/build/build'
 import { NuxtI18n, NuxtTranslationLoader } from '../../src/runtime/utils/nuxt-i18n'
 import { translationStorage, type LoadOptions } from '../../src/runtime/utils/storage'
-import { EMPTY_MARK } from '../../src/runtime/utils/translation-entry'
+import { EMPTY_MARK, isUnmarkedEmpty } from '../../src/runtime/utils/translation-entry'
 
 type Tree = Record<string, unknown>
 const ROOT = PREMERGED_ROOT_PAGE
@@ -141,5 +141,19 @@ describe('a browser', () => {
     serve({ 'de/index': { hello: 'Hallo', [EMPTY_MARK]: 1 } })
     // a stray marker next to keys is stripped as well: it is never a translation
     expect(await translationStorage.load('de', 'index', options)).toEqual({ hello: 'Hallo' })
+  })
+})
+
+describe('isUnmarkedEmpty', () => {
+  test('own keys only: an enumerable key a third party put on Object.prototype makes no body a dictionary', () => {
+    const proto = Object.prototype as Record<string, unknown>
+    proto.polluted = 1
+    try {
+      expect(isUnmarkedEmpty({})).toBe(true)
+      expect(isUnmarkedEmpty({ hello: 'Hi' })).toBe(false)
+      expect(isUnmarkedEmpty(JSON.parse('{"__proto__":{"a":1}}'))).toBe(false)
+    } finally {
+      delete proto.polluted
+    }
   })
 })

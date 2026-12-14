@@ -4,7 +4,7 @@
  */
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, sep } from 'node:path'
 import { PREMERGED_ROOT_MARK, PREMERGED_ROOT_PAGE } from '@i18n-micro/utils/merge-source'
 import { afterAll, afterEach, describe, expect, test, vi } from 'vitest'
 import { preMergeLocales } from '../../src/build/build'
@@ -29,12 +29,13 @@ describe('the build', () => {
     mkdirSync(dirname(join(dir, 'app', file)), { recursive: true })
     writeFileSync(join(dir, 'app', file), JSON.stringify(content))
   }
+  // readdirSync names use the OS separator; the expectations are POSIX
   const files = (root: string): Record<string, Tree> =>
     Object.fromEntries(
       readdirSync(root, { recursive: true })
         .map(String)
         .filter((path) => !statSync(join(root, path)).isDirectory())
-        .map((path) => [relative(root, join(root, path)), JSON.parse(readFileSync(join(root, path), 'utf8')) as Tree]),
+        .map((path) => [path.split(sep).join('/'), JSON.parse(readFileSync(join(root, path), 'utf8')) as Tree]),
     )
 
   test.for([

@@ -6,7 +6,7 @@ import type { ModuleOptions } from '@i18n-micro/types'
 import { addCustomTab, extendServerRpc, onDevToolsInitialized, startSubprocess } from '@nuxt/devtools-kit'
 import { addDevServerHandler, useNuxt } from '@nuxt/kit'
 import { forwardSlashes } from '@i18n-micro/utils/app-path'
-import { additionalTranslationRoots, isInsideDir, resolveTranslationFile } from '@i18n-micro/utils/load-dir'
+import { additionalTranslationRoots, isInsideDir, parseJsonFile, resolveTranslationFile } from '@i18n-micro/utils/load-dir'
 import { defineEventHandler, fromNodeMiddleware, proxyRequest } from 'h3'
 import { joinURL } from 'ufo'
 
@@ -56,15 +56,23 @@ function useLiveClientDevServer(): boolean {
  * An own `__proto__` key anywhere in the tree. The RPC's structured clone makes it the editor object's prototype, so
  * the content a save sends back no longer holds it (the CLI refuses such a file for the same reason).
  */
-function hasProtoKey(value: unknown): boolean {
-  if (typeof value !== 'object' || value === null) return false
-  return Object.hasOwn(value, '__proto__') || Object.values(value).some(hasProtoKey)
+function hasProtoKey(root: unknown): boolean {
+  // an explicit stack: a deep (valid) tree would overflow a recursive walk and refuse the save
+  const stack = [root]
+  while (stack.length > 0) {
+    const value = stack.pop()
+    if (typeof value !== 'object' || value === null) continue
+    if (Object.hasOwn(value, '__proto__')) return true
+    // no spread: an object with ~100k keys would exceed the argument limit
+    for (const child of Object.values(value)) stack.push(child)
+  }
+  return false
 }
 
 /** A file being edited may not parse: then it holds no key to lose. */
 function readJson(file: string): unknown {
   try {
-    return JSON.parse(fs.readFileSync(file, 'utf-8'))
+    return parseJsonFile(fs.readFileSync(file, 'utf-8'))
   } catch {
     return null
   }

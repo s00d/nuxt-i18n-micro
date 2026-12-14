@@ -102,3 +102,24 @@ test('a save refuses to overwrite a file with a __proto__ key, which the editor 
   await kit.functions.saveTranslationContent('en.json', { hello: 'Hi' })
   expect(JSON.parse(readFileSync(file, 'utf-8'))).toEqual({ hello: 'Hi' })
 })
+
+test('a deep tree with no __proto__ key saves: the guard does not overflow the stack', async () => {
+  const file = join(kit.rootDir, 'locales/en.json')
+  writeFileSync(file, `${'{"a":'.repeat(20_000)}1${'}'.repeat(20_000)}`)
+  const { setupDevToolsUI } = await import('../../src/devtools')
+  setupDevToolsUI({ translationDir: 'locales' } as never, [kit.rootDir])
+  kit.ready!()
+  await kit.functions.saveTranslationContent('en.json', { hello: 'Hi' })
+  expect(JSON.parse(readFileSync(file, 'utf-8'))).toEqual({ hello: 'Hi' })
+})
+
+test('a file with a BOM still has its __proto__ key guarded', async () => {
+  const file = join(kit.rootDir, 'locales/en.json')
+  const onDisk = '﻿{"hello":"Hello","nested":{"__proto__":{"kept":"yes"}}}'
+  writeFileSync(file, onDisk)
+  const { setupDevToolsUI } = await import('../../src/devtools')
+  setupDevToolsUI({ translationDir: 'locales' } as never, [kit.rootDir])
+  kit.ready!()
+  await expect(kit.functions.saveTranslationContent('en.json', { hello: 'Hi', nested: {} })).rejects.toThrow('__proto__')
+  expect(readFileSync(file, 'utf-8')).toBe(onDisk)
+})

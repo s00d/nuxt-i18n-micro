@@ -6,7 +6,7 @@
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { PREMERGED_ROOT_PAGE } from '@i18n-micro/utils/merge-source'
+import { PREMERGED_ROOT_MARK, PREMERGED_ROOT_PAGE } from '@i18n-micro/utils/merge-source'
 import { fetchTranslationPayloadFromHost, type TranslationPayloadFetcher } from '@i18n-micro/utils/payload-fetch'
 import { createFetch } from 'ofetch'
 import { createStorage, type Storage } from 'unstorage'
@@ -46,6 +46,14 @@ const BODIES: [string, Body][] = [
   ['null', { text: 'null', type: JSON_TYPE }],
   ['array', { text: '["x"]', type: JSON_TYPE }],
   ['BOM + {}', { text: '﻿{"hello":"Hallo"}', type: JSON_TYPE }],
+  // parseResponse reads every body as text: the content type no longer picks JSON, a Blob or the text
+  ['valid (text/plain)', { text: '{"hello":"Hallo"}', type: 'text/plain' }],
+  ['valid (application/octet-stream)', { text: '{"hello":"Hallo"}', type: 'application/octet-stream' }],
+  // destr read these as `undefined`; JSON.parse leaves them text
+  ['undefined', { text: 'undefined', type: JSON_TYPE }],
+  ['" Undefined "', { text: ' Undefined ', type: JSON_TYPE }],
+  // one parse: a dictionary encoded as a JSON string is a string, not the dictionary inside it
+  ['JSON-encoded string', { text: JSON.stringify('{"hello":"Hallo"}'), type: JSON_TYPE }],
 ]
 
 /** What a status answers with: a JSON error body, or an HTML error page, which must stay that status. */
@@ -178,4 +186,25 @@ test('a parsed __proto__ or constructor key never reaches a prototype', async ()
   expect(({} as Record<string, unknown>).polluted).toBeUndefined()
   expect(({} as Record<string, unknown>).a).toBeUndefined()
   expect(Object.prototype).not.toHaveProperty('polluted')
+})
+
+test('root + delta with __proto__, a nested __proto__ and constructor.prototype: loaded, no prototype touched', async () => {
+  const root = '{"hello":"Root","a":{"x":"1"},"__proto__":{"polluted":"root"}}'
+  const delta = `{"${PREMERGED_ROOT_MARK}":"m","a":{"y":"2","__proto__":{"polluted":"nested"}},"__proto__":{"polluted":"page"},"constructor":{"prototype":{"a":"b"}}}`
+  const fetch = async (request: string | URL | Request) => {
+    const url = String(request instanceof Request ? request.url : request)
+    return new Response(url.includes(`/${ROOT}/`) ? root : delta, { headers: { 'content-type': JSON_TYPE } })
+  }
+  flags.__i18nSide = 'client'
+  vi.stubGlobal('$fetch', createFetch({ fetch: fetch as typeof globalThis.fetch }))
+  const i18n = new NuxtI18n({ missingWarn: false })
+  const loader = new NuxtTranslationLoader({ i18n, loadOptions: { ...LOAD, rootDelta: true } })
+  await loader.switchContext('de', 'index')
+
+  expect([i18n.t('hello'), i18n.t('a.x'), i18n.t('a.y')]).toEqual(['Root', '1', '2'])
+  // the key a user gains from JSON.parse: destr dropped `constructor` holding `prototype`
+  expect(i18n.t('constructor.prototype.a')).toBe('b')
+  expect(i18n.t('__proto__.polluted')).toBe('__proto__.polluted')
+  expect(i18n.t('a.__proto__.polluted')).toBe('a.__proto__.polluted')
+  for (const key of ['polluted', 'a', 'x', 'y']) expect(Object.prototype).not.toHaveProperty(key)
 })

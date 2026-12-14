@@ -15,9 +15,11 @@ export type TranslationPayloadFetcher = <T>(
 ) => Promise<T>
 
 /**
- * A dictionary body for `$fetch`: plain `JSON.parse`, not ofetch's default destr, which is slower on a large file and drops
- * a key named `__proto__` (core reads own keys only, so the key is harmless). A body that is not JSON comes back as its
- * text, as from destr: an empty body or an HTML shell keeps its meaning to the caller, and a 404's body never throws.
+ * A dictionary body for `$fetch`: plain `JSON.parse`, not ofetch's default destr, which is slower on a large file, warns on
+ * and drops a `__proto__` key, and drops `constructor` holding `prototype`. A `__proto__` key is now kept as an own key that
+ * core's lookup never reads; a `constructor.prototype` key now translates. A body that is not JSON comes back as its text,
+ * as from destr: an empty body or an HTML shell keeps its meaning to the caller, and a 404's body never throws. Every body is
+ * read as text, so a dictionary served as `text/plain` or `application/octet-stream` parses too.
  */
 export function parsePayloadBody(text: string): unknown {
   try {

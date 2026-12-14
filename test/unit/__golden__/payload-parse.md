@@ -16,6 +16,11 @@
 - null → {"hello":"Root"}
 - array → {"hello":"Root"}
 - BOM + {} → {"hello":"Hallo"}
+- valid (text/plain) → {"hello":"Hallo"}
+- valid (application/octet-stream) → {"hello":"Hallo"}
+- undefined → {"hello":"Root"}
+- " Undefined " → {"hello":"Root"}
+- JSON-encoded string → {"hello":"Root"}
 - 404 HTML page → {"hello":"Root"}
 - 404 JSON error → {"hello":"Root"}
 - 503 HTML page → threw(503: [GET] "http://site.test/_locales/index/de/data.json": 503 )
@@ -36,6 +41,11 @@
 - null → threw(TypeError: [i18n] Invalid translation payload: de:__root)
 - array → threw(TypeError: [i18n] Invalid translation payload: de:__root)
 - BOM + {} → {"hello":"Hallo"}
+- valid (text/plain) → {"hello":"Hallo"}
+- valid (application/octet-stream) → {"hello":"Hallo"}
+- undefined → threw(TypeError: [i18n] Invalid translation payload: de:__root)
+- " Undefined " → threw(TypeError: [i18n] Invalid translation payload: de:__root)
+- JSON-encoded string → threw(TypeError: [i18n] Invalid translation payload: de:__root)
 - 404 HTML page → {}
 - 404 JSON error → {}
 - 503 HTML page → threw(503: [GET] "http://site.test/_locales/__root/de/data.json": 503 )
@@ -56,6 +66,11 @@
 - null → threw(TypeError: [i18n] Invalid translation payload: /_locales/index/de/data.)
 - array → threw(TypeError: [i18n] Invalid translation payload: /_locales/index/de/data.)
 - BOM + {} → {"hello":"Hallo"}
+- valid (text/plain) → {"hello":"Hallo"}
+- valid (application/octet-stream) → {"hello":"Hallo"}
+- undefined → threw(TypeError: [i18n] Invalid translation payload: /_locales/index/de/data.)
+- " Undefined " → threw(TypeError: [i18n] Invalid translation payload: /_locales/index/de/data.)
+- JSON-encoded string → threw(TypeError: [i18n] Invalid translation payload: /_locales/index/de/data.)
 - 404 HTML page → null
 - 404 JSON error → null
 - 503 HTML page → threw(503: [GET] "http://cdn.test/_locales/index/de/data.json": 503 )
@@ -76,6 +91,11 @@
 - null → null
 - array → ["x"]
 - BOM + {} → threw(SyntaxError: Unexpected token '﻿', "﻿{"hello":"Hallo"}" is not valid JSON)
+- valid (text/plain) → {"hello":"Hallo"}
+- valid (application/octet-stream) → {"hello":"Hallo"}
+- undefined → threw(SyntaxError: "undefined" is not valid JSON)
+- " Undefined " → threw(SyntaxError: Unexpected token 'U', " Undefined " is not valid JSON)
+- JSON-encoded string → threw(SyntaxError: [i18n] Not a dictionary: de.json)
 
 ## Assets: dev fs driver
 
@@ -93,3 +113,8 @@
 - null → null
 - array → ["x"]
 - BOM + {} → threw(SyntaxError: Unexpected token '﻿', "﻿{"hello":"Hallo"}" is not valid JSON)
+- valid (text/plain) → {"hello":"Hallo"}
+- valid (application/octet-stream) → {"hello":"Hallo"}
+- undefined → threw(SyntaxError: "undefined" is not valid JSON)
+- " Undefined " → threw(SyntaxError: Unexpected token 'U', " Undefined " is not valid JSON)
+- JSON-encoded string → threw(SyntaxError: [i18n] Not a dictionary: de.json)

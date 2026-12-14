@@ -61,7 +61,7 @@ These presets cannot read `public/` at runtime:
 - Edge presets without a file system: `cloudflare-module`, `cloudflare-pages`, `vercel-edge`, `netlify-edge`, `deno_deploy`;
 - `serveStatic: 'inline'`, such as `winterjs`.
 
-There the module embeds the payloads into the server bundle as Nitro server assets (`assets:i18n`) and still writes the public copy for the browser.
+There the module embeds the payloads into the server bundle as Nitro server assets (`assets:i18n`) and still writes the public copy for the browser. With `disablePageLocales` the server reads `index` as the root, so the bundle leaves out the premerged `__root` copy, which only the browser's fallback asks for.
 
 Embedding the full page × locale matrix makes the bundle large. Past the limit of an Edge platform the build warns and names it, see [Bundle limits](#bundle-limits-on-edge). For big catalogs switch to `source` mode, which embeds the compact source files and merges root, page and fallback translations at runtime:
 

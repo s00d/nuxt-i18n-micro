@@ -357,6 +357,16 @@ describe('made-up pages add no keys', () => {
     expect(root.data).toEqual({ hello: 'Hello' })
   })
 
+  test('without page locales `index` is the root: it is stored, and a made-up page adds no key', async () => {
+    state.config = { ...state.config, disablePageLocales: true }
+    state.files = { 'index/en/data.json': HOME }
+    const load = await instance()
+    expect((await load('en', 'index')).data).toEqual(HOME)
+    expect((await load('en', 'no-such-page')).data).toEqual(HOME)
+    expect([...mount.values.keys()]).toEqual([KEY])
+    expect(state.reads).not.toContain('__root/en/data.json')
+  })
+
   test('a page with no folder costs one storage read, not one per request', async () => {
     const load = await instance()
     await load('en', 'no-such-page')

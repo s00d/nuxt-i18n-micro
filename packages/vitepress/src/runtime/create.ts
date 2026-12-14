@@ -56,17 +56,15 @@ const ROUTE_HOOKS = ['onAfterRouteChange', 'onAfterRouteChanged'] as const
 type RouteHook = (typeof ROUTE_HOOKS)[number]
 type RouteHandler = (to: string) => unknown
 
-function applyRouteMessages(
-  plugin: I18nPlugin,
-  root: Record<string, Translations> | undefined,
-  routeMessages: Record<string, Record<string, Translations>> | undefined,
-): void {
+function applyRouteMessages(plugin: I18nPlugin, routeMessages: Record<string, Record<string, Translations>> | undefined): void {
   if (!routeMessages) return
   for (const [routeName, byLocale] of Object.entries(routeMessages)) {
+    // the home page (`index`) joins the root chunk instead of replacing it; every other page is stored raw: a merge
+    // would copy each dictionary once per app, and SSG builds one app per page. The generated module parses them
+    // with JSON.parse, so a `"__proto__"` key is an own key there, never a prototype
+    const merge = routeName === 'index'
     for (const [locale, translations] of Object.entries(byLocale)) {
-      // merged, as the root `messages` are: a copy of own keys. A module-emitted `"__proto__"` key is the object's
-      // prototype, which a raw store would serve; and the home page (`index`) joins the root chunk instead of replacing it
-      plugin.global.addRouteTranslations(locale, routeName, translations)
+      plugin.global.addRouteTranslations(locale, routeName, translations, merge)
     }
   }
 }
@@ -94,7 +92,7 @@ export function createI18n(options: CreateI18nOptions): CreateI18nResult {
     defaultLocale,
   })
 
-  applyRouteMessages(plugin, options.messages, options.routeMessages)
+  applyRouteMessages(plugin, options.routeMessages)
 
   const paths = createVitePressRouterAdapter({
     locales,

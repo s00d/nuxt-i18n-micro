@@ -120,9 +120,10 @@ describe('withI18n', () => {
     const add = vi.fn()
     plugin.configureServer?.({ watcher: { add } })
     expect(add).not.toHaveBeenCalled()
+    // dictionaries are emitted as JSON.parse of a string literal: their quotes are escaped
     const source = plugin.load!(plugin.resolveId!('virtual:i18n-micro/messages')!)!
-    expect(source).toContain('"a":"1"')
-    expect(source).toContain('"b":"2"')
+    expect(source).toContain('\\"a\\":\\"1\\"')
+    expect(source).toContain('\\"b\\":\\"2\\"')
   })
 
   it('respects frontmatter i18n.disableMeta', async () => {
@@ -214,8 +215,8 @@ describe('withI18n', () => {
       plugin.configResolved?.({ root: dir })
       const id = plugin.resolveId!('virtual:i18n-micro/messages')!
       const src = plugin.load!(id)!
-      expect(src).toContain('"fromDisk":true')
-      expect(src).toContain('"page":"inline"')
+      expect(src).toContain('\\"fromDisk\\":true')
+      expect(src).toContain('\\"page\\":\\"inline\\"')
       plugin.configureServer?.({
         watcher: { add: vi.fn(), on: vi.fn() },
         moduleGraph: { getModuleById: () => undefined },

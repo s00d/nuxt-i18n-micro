@@ -98,6 +98,13 @@ function toPosix(path: string): string {
   return forwardSlashes(path)
 }
 
+/**
+ * Dictionaries are emitted as `JSON.parse` of their text, never as JS object literals: in a literal a `"__proto__"`
+ * key sets the object's prototype instead of making an own key. The import path reads the file with `?raw` (Vite's
+ * JSON import emits a literal) and drops a BOM, as Vite's JSON import did.
+ */
+const PARSE_HELPER = 'const __i18n_parse = (text) => JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text)'
+
 function generateImportMessagesModule(rootDir: string, translationDir: string, disablePageLocales: boolean): string {
   const files = listTranslationFiles({ rootDir, translationDir })
   if (files.length === 0) {
@@ -114,10 +121,10 @@ function generateImportMessagesModule(rootDir: string, translationDir: string, d
     if (parsed.type === 'ignore') continue
 
     const varName = `__i18n_${i++}`
-    imports.push(`import ${varName} from ${JSON.stringify(toPosix(file.absolutePath))}`)
+    imports.push(`import ${varName} from ${JSON.stringify(`${toPosix(file.absolutePath)}?raw`)}`)
 
     if (parsed.type === 'root') {
-      rootEntries.push(`  ${JSON.stringify(parsed.locale)}: ${varName}`)
+      rootEntries.push(`  ${JSON.stringify(parsed.locale)}: __i18n_parse(${varName})`)
       continue
     }
 
@@ -131,12 +138,13 @@ function generateImportMessagesModule(rootDir: string, translationDir: string, d
 
   const routeEntries: string[] = []
   for (const [routeName, byLocale] of routeVarNames) {
-    const localeEntries = [...byLocale.entries()].map(([locale, varName]) => `    ${JSON.stringify(locale)}: ${varName}`).join(',\n')
+    const localeEntries = [...byLocale.entries()].map(([locale, varName]) => `    ${JSON.stringify(locale)}: __i18n_parse(${varName})`).join(',\n')
     routeEntries.push(`  ${JSON.stringify(routeName)}: {\n${localeEntries}\n  }`)
   }
 
   return [
     ...imports,
+    PARSE_HELPER,
     `export const messages = {\n${rootEntries.join(',\n')}\n}`,
     `export const routeMessages = {\n${routeEntries.join(',\n')}\n}`,
     '',
@@ -144,7 +152,8 @@ function generateImportMessagesModule(rootDir: string, translationDir: string, d
 }
 
 function generateInlineMessagesModule(messages: Record<string, Translations>, routeMessages: Record<string, Record<string, Translations>>): string {
-  return [`export const messages = ${JSON.stringify(messages)}`, `export const routeMessages = ${JSON.stringify(routeMessages)}`, ''].join('\n')
+  const parsed = (value: unknown) => `JSON.parse(${JSON.stringify(JSON.stringify(value))})`
+  return [`export const messages = ${parsed(messages)}`, `export const routeMessages = ${parsed(routeMessages)}`, ''].join('\n')
 }
 
 function createI18nVitePlugin(options: WithI18nOptions, siteBase?: string): Plugin {
@@ -219,7 +228,7 @@ function createI18nVitePlugin(options: WithI18nOptions, siteBase?: string): Plug
         }, 50)
       }
 
-      // add/unlink need virtual module regen; change is usually handled by JSON import HMR,
+      // add/unlink need virtual module regen; change is usually handled by the `?raw` import,
       // but we still invalidate when using inline payload that still reads disk.
       server.watcher.on('add', (file) => {
         if (file.startsWith(dir) && file.endsWith('.json')) invalidate()

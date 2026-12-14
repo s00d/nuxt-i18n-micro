@@ -12,7 +12,7 @@ function fakeMount(values = new Map<string, string>()) {
     values,
     ttls: new Map<string, number | undefined>(),
     getItemRaw: vi.fn(async (key: string): Promise<unknown> => values.get(key) ?? null),
-    setItem: vi.fn(async function (this: void, key: string, value: string, options?: { ttl?: number }) {
+    setItemRaw: vi.fn(async function (this: void, key: string, value: string, options?: { ttl?: number }) {
       values.set(key, value)
       mount.ttls.set(key, options?.ttl)
     }),
@@ -85,7 +85,7 @@ describe('unset', () => {
     const load = await instance()
     expect((await load('en', 'index')).data).toEqual(HOME)
     expect(mount.getItemRaw).not.toHaveBeenCalled()
-    expect(mount.setItem).not.toHaveBeenCalled()
+    expect(mount.setItemRaw).not.toHaveBeenCalled()
   })
 })
 
@@ -147,7 +147,7 @@ describe('read order', () => {
     state.embedded = true
     expect((await (await instance())('en', 'index')).data).toEqual(HOME)
     expect(mount.getItemRaw).not.toHaveBeenCalled()
-    expect(mount.setItem).not.toHaveBeenCalled()
+    expect(mount.setItemRaw).not.toHaveBeenCalled()
   })
 
   test('with embedded dictionaries a remote host still goes through the storage', async () => {
@@ -479,7 +479,7 @@ describe('a missing root file, read locally', () => {
     const partial = await load('en', 'about')
     expect(partial.data).toEqual({ title: 'About' })
     expect(partial.partial).toBe(true)
-    expect(mount.setItem).not.toHaveBeenCalled()
+    expect(mount.setItemRaw).not.toHaveBeenCalled()
 
     // nor the LRU: each load reads its files again
     state.reads = []
@@ -493,7 +493,7 @@ describe('a missing root file, read locally', () => {
       'about/en/data.json',
       '__root/en/data.json',
     ])
-    expect(mount.setItem).not.toHaveBeenCalled()
+    expect(mount.setItemRaw).not.toHaveBeenCalled()
 
     file('__root/en/data.json', { hello: 'Hello', ...mark })
     const whole = await load('en', 'about')
@@ -682,7 +682,7 @@ describe('a failing storage never reaches the page', () => {
 
   test('a failed write is ignored', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    mount.setItem.mockRejectedValue(new Error('READONLY'))
+    mount.setItemRaw.mockRejectedValue(new Error('READONLY'))
     expect((await (await instance())('en', 'index')).data).toEqual(HOME)
     expect(warn.mock.calls[0]![0]).toContain('READONLY')
   })
@@ -690,7 +690,7 @@ describe('a failing storage never reaches the page', () => {
   test('a failed write does not close the reads', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     mount.values.set('i18n-micro:build-a~hash~~:de:index', '{"hello":"shared"}')
-    mount.setItem.mockRejectedValue(new Error('READONLY'))
+    mount.setItemRaw.mockRejectedValue(new Error('READONLY'))
     const load = await instance()
     await load('en', 'index')
     expect((await load('de', 'index')).data).toEqual({ hello: 'shared' })
@@ -741,7 +741,7 @@ describe('a failing storage never reaches the page', () => {
     mount.getItemRaw.mockClear()
     expect((await load('de', 'd')).data).toEqual({})
     expect(mount.getItemRaw).not.toHaveBeenCalled()
-    expect(mount.setItem).not.toHaveBeenCalled()
+    expect(mount.setItemRaw).not.toHaveBeenCalled()
     expect(warn.mock.calls[0]![0]).toContain('no answer in 1000 ms')
   })
 

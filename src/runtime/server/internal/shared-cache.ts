@@ -131,7 +131,9 @@ export async function readSharedChunk(key: string): Promise<ServerTranslationCac
 }
 
 /**
- * A string reaches the driver as is: no second serialization. Awaited: an edge runtime drops what outlives
+ * A string reaches the driver as is: no second serialization. Raw, as the read: db0 keeps `setItem` in another
+ * column than `getItemRaw` reads. A driver without `setItemRaw` gets `setItem` of the same text (unstorage's
+ * `serializeRaw` passes a string through), so its entries do not grow. Awaited: an edge runtime drops what outlives
  * the response. Only while the store is trusted: a write must not wait out a store whose reads just failed.
  * A failed write closes nothing: a read-only replica or a KV write limit still serves reads.
  */
@@ -139,5 +141,5 @@ export async function writeSharedChunk(key: string, json: string, config: Resolv
   if (failures) return
   const { cacheTtl } = config
   const ttl = cacheTtl > 0 && Number.isFinite(cacheTtl) ? Math.ceil(cacheTtl) : DEFAULT_TTL_SECONDS
-  await withDeadline(() => sharedStorage()!.setItem(key, json, { ttl }), TRUSTED_TIMEOUT_MS).catch(warn)
+  await withDeadline(() => sharedStorage()!.setItemRaw(key, json, { ttl }), TRUSTED_TIMEOUT_MS).catch(warn)
 }

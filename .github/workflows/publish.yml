@@ -61,9 +61,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="v$(node -p "require('./package.json').version")"
-          # the version's own section of CHANGELOG.md, without its heading
-          awk -v head="## ${version}" '$0 == head { on = 1; next } on && /^## v/ { exit } on' CHANGELOG.md > "${RUNNER_TEMP}/notes.md"
-          gh release create "${version}" --title "${version}" --latest --notes-file "${RUNNER_TEMP}/notes.md"
+          # the version's CHANGELOG.md section, as `cli release` wrote it; creates the release, or updates it on a rerun
+          pnpm exec changelogen gh release "${version}"
           gh release view "${version}" --json body -q .body
           # a release made with GITHUB_TOKEN starts no workflow, so docs.yml never sees `release: published`
           gh workflow run docs.yml --ref main

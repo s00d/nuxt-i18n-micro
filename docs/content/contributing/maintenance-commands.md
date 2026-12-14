@@ -186,7 +186,7 @@ pnpm run release:major --skip-tests
 
 ### From GitHub Actions
 
-`publish.yml` runs the same `pnpm -C scripts cli publish --ci-passed` on `main`. Start it from the Actions tab and pick `bump`: `none` ships only the packages whose version is not on npm yet, `patch`, `minor` or `major` also bump the root. With a bump it pushes the release commit and tag, then creates the GitHub release from the version's `CHANGELOG.md` section.
+`publish.yml` runs the same `pnpm -C scripts cli publish --ci-passed` on `main`. Start it from the Actions tab and pick `bump`: `none` ships only the packages whose version is not on npm yet, `patch`, `minor` or `major` also bump the root. With a bump it pushes the release commit and tag, then creates the GitHub release from the version's `CHANGELOG.md` section with `changelogen gh release`.
 
 It publishes through npm trusted publishing: no npm token is stored, and `release:auth` is skipped. Every published package names it as its trusted publisher on npmjs.com (package settings, **Trusted Publisher**, GitHub Actions): repository `s00d/nuxt-i18n-micro`, workflow `publish.yml`, environment `npm`, with `npm publish` allowed. A new package needs that entry before its first publish from CI.
 

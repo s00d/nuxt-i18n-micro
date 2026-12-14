@@ -539,7 +539,8 @@ describe('remote host', () => {
   })
 
   test("a host's own empty file is a dictionary: it is no 404, and it stays cached", async () => {
-    const fetcher = vi.fn(async (_path: string) => ({}))
+    // marked, as the build writes it and the route answers it: a bare `{}` is a failed read (#326)
+    const fetcher = vi.fn(async (_path: string) => ({ __i18n_empty: 1 }))
     vi.stubGlobal('$fetch', fetcher)
     const load = await instance()
     expect((await load('en', 'empty')).data).toEqual({})

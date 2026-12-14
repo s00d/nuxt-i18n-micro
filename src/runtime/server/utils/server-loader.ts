@@ -29,7 +29,7 @@ import { loadLiveDevTranslations } from '../internal/dev-live-translations'
 import { getI18nServerConfig } from './locale-detector'
 import { getOrCreateServerTranslationCache, type ServerTranslationCacheEntry } from '../internal/server-translation-cache'
 import { readSharedChunk, sharedChunkKey, writeSharedChunk } from '../internal/shared-cache'
-import { takeRootMark, toEntry } from '../../utils/translation-entry'
+import { isUnmarkedEmpty, takeRootMark, toEntry } from '../../utils/translation-entry'
 import { warnOnce } from './warn-once'
 
 const EMPTY: ServerTranslationCacheEntry = { data: {}, json: '{}' }
@@ -150,7 +150,10 @@ async function load(locale: string, page: string, config: ResolvedI18nConfig): P
       page,
       $fetch as TranslationPayloadFetcher,
     )
-    return data ? settle(locale, page, data, config) : { entry: NO_FILE, shared: true }
+    if (!data) return { entry: NO_FILE, shared: true }
+    // the host is a build's files or this route, and both mark an empty dictionary: a bare `{}` is a placeholder (#326)
+    if (isUnmarkedEmpty(data)) throw new TypeError(`[i18n] Empty translation payload: ${locale}:${page}`)
+    return settle(locale, page, data, config)
   }
   if (config.translationPayloadMode === 'source') {
     const data = await loadSourceTranslationsFromStorage(

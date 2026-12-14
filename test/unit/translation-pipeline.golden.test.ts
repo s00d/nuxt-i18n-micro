@@ -12,6 +12,7 @@ import { buildTranslationSourceLayers, preMergeLocales } from '../../src/build/b
 import { normalizeConfiguredLocales, PREMERGED_ROOT_PAGE, toPremergedStorageKey } from '@i18n-micro/utils/merge-source'
 import { loadSourceTranslationsFromStorage } from '@i18n-micro/utils/source-loader'
 import { afterAll, describe, expect, test, vi } from 'vitest'
+import { takeRootMark } from '../../src/runtime/utils/translation-entry'
 
 const FILES: Record<string, unknown> = {
   'app/locales/en.json': { a: { b: { c: 'en-c', d: 'en-d' } }, shared: { deep: { x: 'en-x', y: 'en-y' } }, onlyEn: 'E', list: ['en'] },
@@ -47,7 +48,7 @@ const readJson = (path: string): Record<string, unknown> => {
   }
 }
 
-/** Same reads as server-loader: the page payload, else the root alone. */
+/** Same reads as server-loader: the page payload, else the root alone, the empty marker taken off. */
 async function premerged(disablePageLocales: boolean) {
   const out = join(root, `premerged-${disablePageLocales}`)
   await preMergeLocales({
@@ -59,8 +60,13 @@ async function premerged(disablePageLocales: boolean) {
     additionalTranslationDirs: ['extra'],
   })
   return (locale: string, page: string) => {
-    const own = readJson(join(out, toPremergedStorageKey(disablePageLocales ? 'index' : page, locale)))
-    return Object.keys(own).length ? own : readJson(join(out, toPremergedStorageKey(PREMERGED_ROOT_PAGE, locale)))
+    const read = (file: string) => {
+      const data = readJson(join(out, toPremergedStorageKey(file, locale)))
+      takeRootMark(data)
+      return data
+    }
+    const own = read(disablePageLocales ? 'index' : page)
+    return Object.keys(own).length ? own : read(PREMERGED_ROOT_PAGE)
   }
 }
 

@@ -16,6 +16,8 @@ type Side = 'client' | 'server'
 
 const ROOT = PREMERGED_ROOT_PAGE
 const mark = { [PREMERGED_ROOT_MARK]: 'r' }
+/** What the build and the route answer for a real empty dictionary (#326). A literal: the goldens predate the constant. */
+const empty = { __i18n_empty: 1 }
 const EN: Host = { [`en/${ROOT}`]: { hello: 'Hello' }, 'en/index': { hello: 'Hello' } }
 const DE_OK: Host = { [`de/${ROOT}`]: { hello: 'Hallo' }, 'de/index': { hello: 'Hallo' } }
 const flags = globalThis as { __i18nSide?: Side; __i18nPrerender?: boolean }
@@ -153,8 +155,12 @@ const HOSTS: [string, Host][] = [
   ['de answers 503 for both files', { [`de/${ROOT}`]: 503, 'de/index': 503 }],
   ['de has no files (404)', {}],
   ['de answers 200 {} for both files (#326)', { [`de/${ROOT}`]: {}, 'de/index': {} }],
-  ['a locale with no messages, pre-merged build: root {}, page {} (legitimate, same answer as #326 today)', { [`de/${ROOT}`]: {}, 'de/index': {} }],
-  ['a locale with no messages, rootDelta build: root {}, page mark only (legitimate)', { [`de/${ROOT}`]: {}, 'de/index': mark }],
+  ['a locale with no messages, from a build before the marker: root {}, page {} (read as #326)', { [`de/${ROOT}`]: {}, 'de/index': {} }],
+  ['root {}, page mark only (no build writes it: a split root holds its mark)', { [`de/${ROOT}`]: {}, 'de/index': mark }],
+  ['a locale with no messages, marked: root and page the empty marker', { [`de/${ROOT}`]: empty, 'de/index': empty }],
+  ['a locale with no messages, rootDelta: root and page the root mark only', { [`de/${ROOT}`]: mark, 'de/index': mark }],
+  ['root the empty marker, page 404', { [`de/${ROOT}`]: empty }],
+  ['root fine, page the empty marker', { [`de/${ROOT}`]: { hello: 'Hallo' }, 'de/index': empty }],
   ['root fine, page 200 {}', { [`de/${ROOT}`]: { hello: 'Hallo' }, 'de/index': {} }],
   ['root fine, page 200 null', { [`de/${ROOT}`]: { hello: 'Hallo' }, 'de/index': null }],
   ['root fine, page 503', { [`de/${ROOT}`]: { hello: 'Hallo' }, 'de/index': 503 }],
@@ -174,6 +180,7 @@ const RELOAD: [string, Host][] = [
   ['host has no files (404)', {}],
   ['host answers 200 {} for both files', { [`de/${ROOT}`]: {}, 'de/index': {} }],
   ['host: root fine, page 200 {}', { [`de/${ROOT}`]: { hello: 'Hallo' }, 'de/index': {} }],
+  ['host answers the empty marker for both files', { [`de/${ROOT}`]: empty, 'de/index': empty }],
 ]
 
 const RECOVERY: [string, Host][] = [

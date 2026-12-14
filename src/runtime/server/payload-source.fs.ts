@@ -38,9 +38,10 @@ async function reportMissingTree(dir: string): Promise<void> {
   )
 }
 
-export async function readPayload(relPath: string): Promise<Record<string, unknown>> {
+/** `null`: no such file. An existing empty file is `{}`, a dictionary. */
+export async function readPayload(relPath: string): Promise<Record<string, unknown> | null> {
   const rel = resolveContainedRelPath(relPath)
-  if (!rel) return {}
+  if (!rel) return null
   const dir = baseDir()
   try {
     return JSON.parse(await readFile(join(dir, rel), 'utf8')) as Record<string, unknown>
@@ -49,6 +50,6 @@ export async function readPayload(relPath: string): Promise<Record<string, unkno
     // anything else (EACCES, EMFILE, a corrupt file) is a failed read: `{}` would be cached, or merged into a partial chunk
     if (!MISSING_FILE.has(code!)) throw error
     if (code === 'ENOENT') await reportMissingTree(dir)
-    return {}
+    return null
   }
 }

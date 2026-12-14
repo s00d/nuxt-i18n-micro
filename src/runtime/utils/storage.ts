@@ -1,7 +1,7 @@
 import { joinURL, withQuery } from 'ufo'
 import { translationCacheKey } from '@i18n-micro/core/helpers'
 import { STORAGE_CC_KEY } from './cache-keys'
-import { takeRootMark } from './translation-entry'
+import { isUnmarkedEmpty, takeRootMark } from './translation-entry'
 import { CacheControl, type CacheControlOptions } from '@i18n-micro/utils/cache-control'
 import { mergeOverRoot, PREMERGED_ROOT_PAGE } from '@i18n-micro/utils/merge-source'
 import type { TranslationPayloadFetcher } from '@i18n-micro/utils/payload-fetch'
@@ -112,16 +112,25 @@ class TranslationStorage {
 
   /**
    * A chunk, or `null` when the host has no file for it: a 404, a server loader's `null`, or a static host's SPA shell
-   * in a page's place. Anything else is a failed load, and the next try can work. A `null` body is one of those: a
-   * dictionary it is not, and read as "no file" on the root it would be kept as an empty one until a reload.
+   * in a page's place (an HTML body; an empty one is no answer at all). Anything else is a failed load, and the next
+   * try can work. A `null` body is one of those: a dictionary it is not, and read as "no file" on the root it would be
+   * kept as an empty one until a reload. Nor is a body with no key: an empty dictionary comes marked, so a bare `{}` is
+   * a placeholder (#326). The server loader has already told those apart, and strips the marker.
    */
   private async fetchChunk(locale: string, routeName: string | undefined, options: LoadOptions): Promise<Record<string, unknown> | null> {
     const data = await this.fetchTranslations(locale, routeName, options).catch((error) => {
       if ((error as { status?: number }).status === 404) return NO_FILE
       throw error
     })
-    if (data === NO_FILE || (data === null && import.meta.server && options.serverLoad)) return null
-    if (data !== null && typeof data === 'object' && !Array.isArray(data)) return data
+    const direct = import.meta.server && Boolean(options.serverLoad)
+    if (data === NO_FILE || (data === null && direct)) return null
+    if (data !== null && typeof data === 'object' && !Array.isArray(data)) {
+      if (direct || !isUnmarkedEmpty(data)) return data
+      throw new TypeError(`[i18n] Empty translation payload: ${translationCacheKey(locale, routeName)}`)
+    }
+    // a 200 with no body (`$fetch` gives `''`, or nothing) is no dictionary either, as on the server: not a missing page
+    if (data === undefined || (data as unknown) === '')
+      throw new TypeError(`[i18n] Empty translation payload: ${translationCacheKey(locale, routeName)}`)
     if (routeName !== PREMERGED_ROOT_PAGE) return null
     // a 200 with another body on the root file too: a portal or a proxy, not this site's files
     throw new TypeError(`[i18n] Invalid translation payload: ${translationCacheKey(locale, routeName)}`)

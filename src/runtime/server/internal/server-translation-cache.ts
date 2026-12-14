@@ -9,6 +9,8 @@ export type ServerTranslationCacheEntry = {
   json: string
   /** Of a root read from a file: what a delta names. */
   mark?: string
+  /** A delta with no root under it: what this request shows, never pinned in a cache. */
+  partial?: true
 }
 
 let cache: CacheControl<ServerTranslationCacheEntry> | undefined

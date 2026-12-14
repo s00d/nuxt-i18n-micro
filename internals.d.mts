@@ -116,5 +116,5 @@ declare module '#i18n-internal/plural' {
 
 declare module '#i18n-internal/payload-source' {
   export const embeddedPayloads: boolean
-  export function readPayload(relPath: string): Promise<Record<string, unknown>>
+  export function readPayload(relPath: string): Promise<Record<string, unknown> | null>
 }

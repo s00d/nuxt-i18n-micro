@@ -2,6 +2,7 @@ import { isEnabledLocale } from '@i18n-micro/utils/active-locales'
 import { createError, defineEventHandler, getRouterParam, setResponseHeader } from 'h3'
 import { getI18nServerConfig } from '../utils/locale-detector'
 import { payloadCacheControl } from '../utils/payload-cache'
+import { EMPTY_BODY } from '../../utils/translation-entry'
 import { loadTranslationsFromServer, NO_FILE } from '../utils/server-loader'
 
 /**
@@ -44,13 +45,15 @@ export default defineEventHandler(async (event) => {
   // when the request is actually versioned.
   if (!import.meta.dev) {
     // nothing to pin in `{}`: the page may exist on the host tomorrow, and a browser would keep this for a year
-    const cacheControl = payloadCacheControl(event, config, json === '{}')
+    // nor in a delta with no root under it: the root may be there on the next request
+    const cacheControl = payloadCacheControl(event, config, json === '{}' || entry.partial)
     if (cacheControl) {
       setResponseHeader(event, 'Cache-Control', cacheControl)
     }
   }
 
   // returned, not `send()`: a sent response still reaches `beforeResponse`, whose header writes then throw
-  // ERR_HTTP_HEADERS_SENT (#325). `json` is a string, so typed `$fetch` infers `string`
-  return json
+  // ERR_HTTP_HEADERS_SENT (#325). `json` is a string, so typed `$fetch` infers `string`.
+  // An empty dictionary goes marked: the client takes a bare `{}` for a proxy's placeholder (#326)
+  return json === '{}' ? EMPTY_BODY : json
 })

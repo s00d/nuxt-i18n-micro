@@ -86,7 +86,8 @@ test('setTranslation over a stand-in is no loaded chunk: the next visit still lo
     vi.fn(async (path: string) => {
       if (path.includes('__root')) return { nav: 'Root' }
       if (down) throw Object.assign(new Error('503'), { status: 503 })
-      return path.includes('about') ? { nav: 'Root', other: 'Other' } : {}
+      // an empty dictionary comes marked: a bare `{}` is a failed load (#326)
+      return path.includes('about') ? { nav: 'Root', other: 'Other' } : { __i18n_empty: 1 }
     }),
   )
   const i18n = new NuxtI18n({ plural: (key: string) => key })

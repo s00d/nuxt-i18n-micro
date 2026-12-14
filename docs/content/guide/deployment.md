@@ -208,6 +208,8 @@ This covers every chunk a render loads, a failed page chunk with its root at han
 
 A 404 from the host means it has no such file, which is not a failure. A page render shows the root dictionary, as the browser does, and `/_locales/...` answers the same 404. No cache keeps either, so a file that appears is read on the next request, at the cost of one request to the host per render of such a page. With no root file either the dictionary is empty, and a [prerender](/guide/upgrade#server-build-and-deployment) fails.
 
+An empty JSON object (`{}`) is a failed load too, as a proxy or CDN placeholder answers with one. A dictionary with no messages is written by the build, and answered by `/_locales/...`, as `{"__i18n_empty":1}`, which loads as an empty dictionary. A backend of your own behind `apiBaseClientHost` or `apiBaseServerHost` answers a 404 for a file it has not got, and that marker for a locale or page with no messages: a plain `{}` keeps the current language in the browser and fails the server render. A 200 with an empty body is a failed load too, in the browser and on the server, never a missing file. A server and its `apiBaseServerHost` must run the same module version: an older host answers an empty dictionary with a bare `{}`, which is read as a failure.
+
 The server keeps loaded payloads in an in-process LRU cache of up to `cacheMaxSize` entries (1000 by default) that reloads an entry after `cacheTtl` when set; [Performance tuning](/guide/performance) covers both, and [`cacheStorage`](/guide/performance#shared-cache-for-several-instances) adds a cache shared by instances. Do not add a Nitro `cache` route rule on `/_locales/**` on top: it keys by full URL, query included, and stores a third copy.
 
 ## App baseURL and payload hosts

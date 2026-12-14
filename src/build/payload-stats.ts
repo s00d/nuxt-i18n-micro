@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { brotliCompressSync, constants as zlibConstants, gzipSync } from 'node:zlib'
 import { isAbsolute, join, relative, sep } from 'node:path'
+import { PAYLOAD_FORMAT } from '../runtime/utils/translation-entry'
 import type { TranslationPayloadMode, TranslationPayloadStats } from './payload-config'
 
 /**
@@ -82,7 +83,7 @@ function embeddedSizeMessage(preset: string, size: string, limitText: string, mo
  *
  * The alternative — a build timestamp — changes on every deploy, so browsers and CDNs
  * throw away a dictionary that may not have changed at all. Hashing the sources means
- * the URL only moves when the translations actually move.
+ * the URL only moves when the translations actually move (or the file format, `PAYLOAD_FORMAT`).
  *
  * Layer order matters (later layers override earlier ones), so paths are hashed in the
  * order given and relative to their own root: an identical tree checked out elsewhere
@@ -97,7 +98,7 @@ export function hashTranslationSources(
   /** What else decides a chunk's content: the fallback chain. A pinned URL must move with it too. */
   salt = '',
 ): string | null {
-  const hash = createHash('sha256').update(salt)
+  const hash = createHash('sha256').update(`${PAYLOAD_FORMAT}\0${salt}`)
   let seen = 0
 
   const hashFiles = (baseDir: string, files: string[]) => {

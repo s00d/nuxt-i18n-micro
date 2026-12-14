@@ -48,7 +48,8 @@ vi.mock('#i18n-internal/config', () => ({
   getI18nConfig: () => state.config,
   readPayload: async (key: string) => {
     state.reads.push(key)
-    const value = state.files[key] ?? {}
+    // the real readers: no file is `null`, an empty file is `{}`
+    const value = state.files[key] ?? null
     if (value instanceof Error) throw value
     return value
   },
@@ -472,6 +473,49 @@ describe('made-up pages add no keys', () => {
   })
 })
 
+describe('a missing root file, read locally', () => {
+  // a fresh copy per read, as the real readers give: the loader takes the mark off the file it gets
+  const file = (key: string, value: Record<string, unknown>) =>
+    Object.defineProperty(state.files, key, { get: () => structuredClone(value), enumerable: true, configurable: true })
+  const mark = { [PREMERGED_ROOT_MARK]: 'm' }
+
+  test('no level keeps the no-file root, a made-up page or a partial delta; once the root is there, the next load stores it whole', async () => {
+    state.files = {}
+    file('about/en/data.json', { title: 'About', ...mark })
+    const load = await instance()
+    const { NO_FILE } = await import('../../src/runtime/server/utils/server-loader')
+    expect(await load('en', '__root')).toBe(NO_FILE)
+    expect(await load('en', 'no-such-page')).toBe(NO_FILE)
+    const partial = await load('en', 'about')
+    expect(partial.data).toEqual({ title: 'About' })
+    expect(partial.partial).toBe(true)
+    expect(mount.setItem).not.toHaveBeenCalled()
+
+    // nor the LRU: each load reads its files again
+    state.reads = []
+    await load('en', '__root')
+    await load('en', 'no-such-page')
+    await load('en', 'about')
+    expect(state.reads).toEqual([
+      '__root/en/data.json',
+      'no-such-page/en/data.json',
+      '__root/en/data.json',
+      'about/en/data.json',
+      '__root/en/data.json',
+    ])
+    expect(mount.setItem).not.toHaveBeenCalled()
+
+    file('__root/en/data.json', { hello: 'Hello', ...mark })
+    const whole = await load('en', 'about')
+    expect(whole.data).toEqual({ hello: 'Hello', title: 'About' })
+    expect(whole.partial).toBeUndefined()
+    expect(Object.fromEntries(mount.values)).toEqual({
+      'i18n-micro:build-a~hash~~:en:__root': '{"hello":"Hello"}',
+      'i18n-micro:build-a~hash~~:en:about': '{"hello":"Hello","title":"About"}',
+    })
+  })
+})
+
 describe('remote host', () => {
   beforeEach(() => {
     state.privateConfig = { ...state.privateConfig, apiBaseServerHost: HOST }
@@ -495,12 +539,25 @@ describe('remote host', () => {
   })
 
   test("a host's own empty file is a dictionary: it is no 404, and it stays cached", async () => {
-    const fetcher = vi.fn(async (_path: string) => ({}))
+    // marked, as the build writes it and the route answers it: a bare `{}` is a failed read (#326)
+    const fetcher = vi.fn(async (_path: string) => ({ __i18n_empty: 1 }))
     vi.stubGlobal('$fetch', fetcher)
     const load = await instance()
     expect((await load('en', 'empty')).data).toEqual({})
     await load('en', 'empty')
     expect(fetcher.mock.calls.filter(([path]) => String(path).includes('/empty/'))).toHaveLength(1)
+  })
+
+  test.for(['', undefined])('a host answering an empty body (%j) is a failed read: nothing cached, the next read asks again', async (body) => {
+    // `fetchTranslationPayloadFromHost` turns no body into `{}`: unmarked, so no dictionary (#326)
+    const fetcher = vi.fn(async (_path: string) => body)
+    vi.stubGlobal('$fetch', fetcher)
+    const load = await instance()
+    await expect(load('en', 'about')).rejects.toThrow('[i18n] Empty translation payload')
+    expect(mount.values.size).toBe(0)
+    const calls = fetcher.mock.calls.length
+    await expect(load('en', 'about')).rejects.toThrow('[i18n] Empty translation payload')
+    expect(fetcher.mock.calls.length).toBeGreaterThan(calls)
   })
 
   test('three instances, one fetch per chunk', async () => {

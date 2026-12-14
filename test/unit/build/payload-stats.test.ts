@@ -60,6 +60,23 @@ describe('translation payload files after the build', () => {
   })
 
   /**
+   * An upgrade with the same translations must still move `?v=`: a browser holds the old build's file `immutable` for a
+   * year, and an old bare `{}` is a failed load to the new client (#326). The values are the fingerprints before the
+   * payload format went into it, for this one file.
+   */
+  test('the payload format is part of the fingerprint', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'i18n-payload-format-'))
+    try {
+      mkdirSync(join(dir, 'locales'))
+      writeFileSync(join(dir, 'locales/en.json'), '{"greeting":"Hello"}')
+      expect(hashTranslationSources([dir], 'locales')).not.toBe('180c11ec4c814d64')
+      expect(hashTranslationSources([dir], 'locales', [], 'salt')).not.toBe('8ceb6cc2f20d2c0b')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  /**
    * Nitro compresses public assets before the hook that copies translation payloads into the
    * public directory, so `compressPublicAssets` never reaches them. This applies the user's
    * setting to those files — it must not compress on its own.

@@ -162,6 +162,14 @@ test('an existing root of only its mark is a dictionary too', async () => {
   expect(about.partial).toBeUndefined()
 })
 
+test.for([false, 0, ''])('a root that parses to %j is a file: an empty dictionary, not no file', async (payload) => {
+  state.files = { [ROOT]: payload }
+  const load = await instance()
+  const entry = await load('en', '__root')
+  expect(entry).not.toBe(await noFile())
+  expect(entry.data).toEqual({})
+})
+
 test('a delta on a missing root is partial: kept nowhere, the next request merges it over the root', async () => {
   delete state.files[ROOT]
   const load = await instance()

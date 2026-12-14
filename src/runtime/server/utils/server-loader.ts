@@ -173,7 +173,7 @@ async function load(locale: string, page: string, config: ResolvedI18nConfig): P
   const file = await readPayload(toPremergedStorageKey(page, locale))
   const isRoot = page === rootPage(config)
   // the build always writes the root, even `{}`: without it there is nothing to show, and nothing to keep
-  if (!file && isRoot) return { entry: NO_FILE, shared: true }
+  if (file === null && isRoot) return { entry: NO_FILE, shared: true }
   const own = toTranslations(file)
   if (Object.keys(own).length || isRoot) return settle(locale, page, own, config)
   return { entry: await rootChunk(locale, config), shared: true }

@@ -1,6 +1,71 @@
 # Changelog
 
 
+## v4.1.5
+
+[compare changes](https://github.com/s00d/nuxt-i18n-micro/compare/v4.1.4...v4.1.5)
+
+### 🔥 Performance
+
+- Dictionary bodies parse with JSON.parse, not destr ([b3d47c07](https://github.com/s00d/nuxt-i18n-micro/commit/b3d47c07))
+- **vitepress:** Store page dictionaries raw again, parsed with JSON.parse ([f45dd9aa](https://github.com/s00d/nuxt-i18n-micro/commit/f45dd9aa))
+
+### 🩹 Fixes
+
+- Keep the __root copy out of the server bundle when page locales are disabled ([e92658bf](https://github.com/s00d/nuxt-i18n-micro/commit/e92658bf))
+- The dictionary route returns its body, so beforeResponse never writes to a sent response ([85c08369](https://github.com/s00d/nuxt-i18n-micro/commit/85c08369))
+- The Edge size warning leaves out the folders the server bundle skips ([e0831c7a](https://github.com/s00d/nuxt-i18n-micro/commit/e0831c7a))
+- A swr or cache hit of the dictionary route keeps its own Cache-Control ([d4678215](https://github.com/s00d/nuxt-i18n-micro/commit/d4678215))
+- A missing root dictionary file is no file, not a cached empty one ([2b17833a](https://github.com/s00d/nuxt-i18n-micro/commit/2b17833a))
+- Only a null read is a missing root, and the payload-source type says so ([c8df507c](https://github.com/s00d/nuxt-i18n-micro/commit/c8df507c))
+- An empty dictionary is marked, a bare {} is a failed load ([#326](https://github.com/s00d/nuxt-i18n-micro/pull/326))
+- The payload format is part of the ?v= fingerprint ([#326](https://github.com/s00d/nuxt-i18n-micro/pull/326))
+- A 200 with no body is a failed load in the browser too ([#326](https://github.com/s00d/nuxt-i18n-micro/pull/326))
+- **server:** Server t converts a subtree with an own toString key as core does ([0cb052aa](https://github.com/s00d/nuxt-i18n-micro/commit/0cb052aa))
+- **runtime:** An empty body stays empty when Object.prototype carries an enumerable key ([7ac3a44d](https://github.com/s00d/nuxt-i18n-micro/commit/7ac3a44d))
+- **server:** The shared cache copy parses with JSON.parse, as its source did ([e93c8026](https://github.com/s00d/nuxt-i18n-micro/commit/e93c8026))
+- **vitepress:** Route dictionaries merge into storage as the root messages do ([f9b96db0](https://github.com/s00d/nuxt-i18n-micro/commit/f9b96db0))
+- **devtools:** A save refuses a file whose __proto__ key the editor never received ([4a0f3c17](https://github.com/s00d/nuxt-i18n-micro/commit/4a0f3c17))
+- **server:** Shared cache bytes that are not valid UTF-8 are a miss ([f7d1176f](https://github.com/s00d/nuxt-i18n-micro/commit/f7d1176f))
+- **devtools:** The __proto__ guard walks deep trees and reads BOM files ([372c3b98](https://github.com/s00d/nuxt-i18n-micro/commit/372c3b98))
+- **server:** The shared cache writes raw, as it reads ([24006f00](https://github.com/s00d/nuxt-i18n-micro/commit/24006f00))
+
+### 📖 Documentation
+
+- Name the root once for both page locale modes ([7b037ec0](https://github.com/s00d/nuxt-i18n-micro/commit/7b037ec0))
+
+### 🏡 Chore
+
+- Bump @i18n-micro/utils and its dependents (patch) ([98e124af](https://github.com/s00d/nuxt-i18n-micro/commit/98e124af))
+
+### ✅ Tests
+
+- A guard issue of a failed attempt does not fail its passing retry ([5268db24](https://github.com/s00d/nuxt-i18n-micro/commit/5268db24))
+- Characterization goldens for empty dictionary bodies ([#326](https://github.com/s00d/nuxt-i18n-micro/pull/326))
+- A missing root through the shared store and the real route ([0d59d262](https://github.com/s00d/nuxt-i18n-micro/commit/0d59d262))
+- Real and foreign empty dictionaries, before the marker ([#326](https://github.com/s00d/nuxt-i18n-micro/pull/326))
+- A host answering an empty body is a failed read ([#326](https://github.com/s00d/nuxt-i18n-micro/pull/326))
+- Compare the build's written paths with POSIX separators ([#326](https://github.com/s00d/nuxt-i18n-micro/pull/326))
+- Characterization goldens of every dictionary body parse ([5736d82a](https://github.com/s00d/nuxt-i18n-micro/commit/5736d82a))
+- Pin the JSON.parse outcomes the audit found unlisted ([8bb5fa4c](https://github.com/s00d/nuxt-i18n-micro/commit/8bb5fa4c))
+- The shared cache fake answers raw reads; format ([bc5b3c9f](https://github.com/s00d/nuxt-i18n-micro/commit/bc5b3c9f))
+
+### 🎨 Styles
+
+- Format the middleware marker test ([d1601853](https://github.com/s00d/nuxt-i18n-micro/commit/d1601853))
+
+### 🤖 CI
+
+- Publish to npm from a manual workflow through trusted publishing ([fa4a888d](https://github.com/s00d/nuxt-i18n-micro/commit/fa4a888d))
+- The publish workflow starts the docs deploy itself; test the trusted-publishing path ([6ed1ed1a](https://github.com/s00d/nuxt-i18n-micro/commit/6ed1ed1a))
+- The GitHub release comes from changelogen gh release ([d464e5ff](https://github.com/s00d/nuxt-i18n-micro/commit/d464e5ff))
+- Drop the unused Microsoft apt source before browser deps install ([b23e8c22](https://github.com/s00d/nuxt-i18n-micro/commit/b23e8c22))
+
+### ❤️ Contributors
+
+- Pavel Kuzmin ([@s00d](https://github.com/s00d))
+- Felix Gabler <felix.gabler98@gmail.com>
+
 ## v4.1.4
 
 [compare changes](https://github.com/s00d/nuxt-i18n-micro/compare/v4.1.3...v4.1.4)

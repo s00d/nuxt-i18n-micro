@@ -88,7 +88,8 @@ export function sharedChunkKey(locale: string, page: string, config: ResolvedI18
   return key.length > MAX_KEY_LENGTH ? null : key
 }
 
-const utf8 = new TextDecoder()
+/** Fatal: invalid bytes throw in `parsed`'s catch, a miss, instead of turning into U+FFFD and parsing. */
+const utf8 = new TextDecoder('utf-8', { fatal: true })
 
 /**
  * The stored text, parsed once as the source was: getItem's destr drops a `__proto__` key and a `constructor` holding

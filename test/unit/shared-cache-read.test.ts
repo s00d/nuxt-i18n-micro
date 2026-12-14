@@ -70,4 +70,12 @@ describe('what a driver answers on a raw read', () => {
     await state.storage!.setItemRaw(`shared:${key}`, raw)
     expect((await readSharedChunk(key))?.data).toEqual(JSON.parse(JSON_BODY))
   })
+
+  test('bytes that are not valid UTF-8 are a miss, never a dictionary', async () => {
+    const { key, readSharedChunk } = await layer(memoryDriver())
+    // `{"hello":"<0xFF>"}`: a lenient decoder makes it U+FFFD and it parses
+    const raw = Uint8Array.from([...new TextEncoder().encode('{"hello":"'), 0xff, ...new TextEncoder().encode('"}')])
+    await state.storage!.setItemRaw(`shared:${key}`, raw)
+    expect(await readSharedChunk(key)).toBeNull()
+  })
 })

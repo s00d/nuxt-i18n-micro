@@ -89,7 +89,6 @@ describe('/_locales', () => {
     const e = request()
     expect(await (await route())(e)).toBe('{"a":1}')
     expect(e.node.res.headersSent).toBe(false)
-    expect(e.context.i18nPayloadRoute).toBe(true)
   })
 
   test('a dictionary with the current ?v= is', async () => {
@@ -123,6 +122,16 @@ describe('the Nitro middleware hands the render its loader', () => {
       await middleware()
     )(e)
     expect(await e.context.i18n!.load!('en', 'about')).toEqual({ a: 1 })
+  })
+
+  test('a payload request that reaches it is the route\'s: the static handler answers before it (#325, a `swr` cache hit)', async () => {
+    const mark = async (url: string) => {
+      const e = event(url)
+      await (await middleware())(e)
+      return e.context.i18nPayloadRoute
+    }
+    expect(await mark('/_locales/about/en/data.json?v=hash')).toBe(true)
+    for (const url of ['/_nuxt/', '/about', '/_localesx/about/en/data.json']) expect(await mark(url)).toBeUndefined()
   })
 
   test('on an internal path too: the 404 of /_nuxt/ fills the process-wide chunk cache', async () => {

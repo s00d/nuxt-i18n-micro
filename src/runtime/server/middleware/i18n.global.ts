@@ -10,6 +10,7 @@ import { domains } from '#i18n-internal/strategy'
 import { useRuntimeConfig } from 'nitropack/runtime'
 import { requestURL } from '../../utils/request-url'
 import { detectRequestLocale, getI18nServerConfig } from '../utils/locale-detector'
+import { payloadRequest, ROUTE_ANSWERED } from '../utils/payload-cache'
 import { loadTranslationsFromServer, NO_FILE } from '../utils/server-loader'
 
 /** The page render loads its chunks through this, not through a local fetch of /_locales. `null`: the host has no file for it. */
@@ -28,6 +29,8 @@ export default defineEventHandler(async (event) => {
     // an error page renders through an internal path: it belongs to its host, and its chunks enter the process-wide
     // cache, so it reads them the way every page does (a local fetch would answer them from the public copy)
     event.context.i18n = (domains ? { load, config } : { load }) as typeof event.context.i18n
+    // the static handler runs before this middleware: a payload request that gets here is the route's, cached or not
+    if (payloadRequest(path, config.apiBaseUrl)) event.context[ROUTE_ANSWERED] = true
     return
   }
 

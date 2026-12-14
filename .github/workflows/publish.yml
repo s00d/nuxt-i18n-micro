@@ -19,7 +19,7 @@ concurrency:
 permissions:
   contents: write # the release commit, its tag and the GitHub release
   id-token: write # the OIDC token npm trades for a publish token
-  actions: read # `--ci-passed` reads the `ci` runs of the commit
+  actions: write # `--ci-passed` reads the `ci` runs of the commit; the docs deploy is dispatched
 
 jobs:
   publish:
@@ -65,3 +65,5 @@ jobs:
           awk -v head="## ${version}" '$0 == head { on = 1; next } on && /^## v/ { exit } on' CHANGELOG.md > "${RUNNER_TEMP}/notes.md"
           gh release create "${version}" --title "${version}" --latest --notes-file "${RUNNER_TEMP}/notes.md"
           gh release view "${version}" --json body -q .body
+          # a release made with GITHUB_TOKEN starts no workflow, so docs.yml never sees `release: published`
+          gh workflow run docs.yml --ref main

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { runCli } from './helpers'
 
 const execFileSync = vi.hoisted(() => vi.fn())
@@ -39,6 +39,17 @@ describe('publish', () => {
     execFileSync.mockClear()
     runCapture.mockReset()
     tryRun.mockReturnValue('')
+    // a run inside a job with `id-token: write` must not change what these cases see
+    vi.stubEnv('ACTIONS_ID_TOKEN_REQUEST_URL', '')
+  })
+
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('under trusted publishing skips the npm session check and still publishes', async () => {
+    vi.stubEnv('ACTIONS_ID_TOKEN_REQUEST_URL', 'https://token.actions.githubusercontent.com/request')
+    await runCli(publishCommand, { bump: 'patch', skipTests: true })
+    expect(steps()).not.toContain('pnpm run release:auth')
+    expect(steps().slice(-2)).toEqual(['pnpm publish -r', 'git push --follow-tags'])
   })
 
   it('runs the tests by default, and bumps before publishing', async () => {

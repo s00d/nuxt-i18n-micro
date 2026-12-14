@@ -124,10 +124,12 @@ describe('the Nitro middleware hands the render its loader', () => {
     expect(await e.context.i18n!.load!('en', 'about')).toEqual({ a: 1 })
   })
 
-  test('a payload request that reaches it is the route\'s: the static handler answers before it (#325, a `swr` cache hit)', async () => {
+  test("a payload request that reaches it is the route's: the static handler answers before it (#325, a `swr` cache hit)", async () => {
     const mark = async (url: string) => {
       const e = event(url)
-      await (await middleware())(e)
+      await (
+        await middleware()
+      )(e)
       return e.context.i18nPayloadRoute
     }
     expect(await mark('/_locales/about/en/data.json?v=hash')).toBe(true)

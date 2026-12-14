@@ -1,4 +1,7 @@
 /** SSR reads the files in process: a delta is merged once, and from then on an entry is an entry. */
+import { createEvent, type H3Event } from 'h3'
+import { IncomingMessage, ServerResponse } from 'node:http'
+import { Socket } from 'node:net'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 const MARK = '__i18n_root'
@@ -181,4 +184,30 @@ test('source mode is unchanged: missing source files merge to an empty dictionar
   const reads = state.reads.length
   expect(await load('en', 'about')).toBe(entry)
   expect(state.reads).toHaveLength(reads)
+})
+
+test('the route over this loader: no root is a 404, a delta without it is never immutable, and once the root is there it is', async () => {
+  state.config = { ...state.config, dateBuild: 'hash', httpCacheDuration: 31536000 }
+  delete state.files[ROOT]
+  vi.resetModules()
+  const route = (await import('../../src/runtime/server/routes/i18n')).default as (e: H3Event) => Promise<string>
+  const get = async (page: string) => {
+    const req = new IncomingMessage(new Socket())
+    req.url = `/_locales/${page}/en/data.json?v=hash`
+    req.method = 'GET'
+    req.headers.host = 'localhost'
+    const e = createEvent(req, new ServerResponse(req))
+    e.context.params = { page, locale: 'en' }
+    e.context.matchedRoute = { path: '' } as never
+    const body = await route(e)
+    return { data: JSON.parse(body), cacheControl: e.node.res.getHeader('cache-control') }
+  }
+  await expect(get('__root')).rejects.toMatchObject({ statusCode: 404 })
+  await expect(get('no-such-page')).rejects.toMatchObject({ statusCode: 404 })
+  expect(await get('about')).toEqual({ data: { title: 'About', nested: { b: 3 } }, cacheControl: 'public, max-age=0, must-revalidate' })
+
+  state.files[ROOT] = { nav: 'root', nested: { a: 1, b: 2 }, [MARK]: 'r' }
+  const whole = await get('about')
+  expect(whole.data).toEqual({ nav: 'root', nested: { a: 1, b: 3 }, title: 'About' })
+  expect(whole.cacheControl).toContain('immutable')
 })

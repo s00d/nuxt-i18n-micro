@@ -473,6 +473,49 @@ describe('made-up pages add no keys', () => {
   })
 })
 
+describe('a missing root file, read locally', () => {
+  // a fresh copy per read, as the real readers give: the loader takes the mark off the file it gets
+  const file = (key: string, value: Record<string, unknown>) =>
+    Object.defineProperty(state.files, key, { get: () => structuredClone(value), enumerable: true, configurable: true })
+  const mark = { [PREMERGED_ROOT_MARK]: 'm' }
+
+  test('no level keeps the no-file root, a made-up page or a partial delta; once the root is there, the next load stores it whole', async () => {
+    state.files = {}
+    file('about/en/data.json', { title: 'About', ...mark })
+    const load = await instance()
+    const { NO_FILE } = await import('../../src/runtime/server/utils/server-loader')
+    expect(await load('en', '__root')).toBe(NO_FILE)
+    expect(await load('en', 'no-such-page')).toBe(NO_FILE)
+    const partial = await load('en', 'about')
+    expect(partial.data).toEqual({ title: 'About' })
+    expect(partial.partial).toBe(true)
+    expect(mount.setItem).not.toHaveBeenCalled()
+
+    // nor the LRU: each load reads its files again
+    state.reads = []
+    await load('en', '__root')
+    await load('en', 'no-such-page')
+    await load('en', 'about')
+    expect(state.reads).toEqual([
+      '__root/en/data.json',
+      'no-such-page/en/data.json',
+      '__root/en/data.json',
+      'about/en/data.json',
+      '__root/en/data.json',
+    ])
+    expect(mount.setItem).not.toHaveBeenCalled()
+
+    file('__root/en/data.json', { hello: 'Hello', ...mark })
+    const whole = await load('en', 'about')
+    expect(whole.data).toEqual({ hello: 'Hello', title: 'About' })
+    expect(whole.partial).toBeUndefined()
+    expect(Object.fromEntries(mount.values)).toEqual({
+      'i18n-micro:build-a~hash~~:en:__root': '{"hello":"Hello"}',
+      'i18n-micro:build-a~hash~~:en:about': '{"hello":"Hello","title":"About"}',
+    })
+  })
+})
+
 describe('remote host', () => {
   beforeEach(() => {
     state.privateConfig = { ...state.privateConfig, apiBaseServerHost: HOST }

@@ -4,7 +4,7 @@ import { STORAGE_CC_KEY } from './cache-keys'
 import { isUnmarkedEmpty, takeRootMark } from './translation-entry'
 import { CacheControl, type CacheControlOptions } from '@i18n-micro/utils/cache-control'
 import { mergeOverRoot, PREMERGED_ROOT_PAGE } from '@i18n-micro/utils/merge-source'
-import type { TranslationPayloadFetcher } from '@i18n-micro/utils/payload-fetch'
+import { parsePayloadBody, type TranslationPayloadFetcher } from '@i18n-micro/utils/payload-fetch'
 import { buildTranslationPayloadFetchRequest } from '@i18n-micro/utils/payload-url'
 
 /** What a root file the host has not got loads as. By identity: a host's own empty root is a dictionary. */
@@ -86,6 +86,7 @@ class TranslationStorage {
     return await ($fetch as TranslationPayloadFetcher)(request.path, {
       baseURL: request.baseURL,
       params: request.params,
+      parseResponse: parsePayloadBody,
       // after a clear a browser's copy may be what the clear is for: `max-age` would answer with it
       cache: import.meta.client && this.cc.clears ? 'no-cache' : undefined,
       // a page left mid-load would have WebKit and Firefox cancel and reject the fetch, and the load error logged for it

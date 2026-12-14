@@ -6,23 +6,13 @@ import { createStorage } from 'unstorage'
 import fsDriver from 'unstorage/drivers/fs'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-/** The parts of a mounted unstorage the layer uses. getItem parses like unstorage's destr: a broken string stays a string. */
+/** The parts of a mounted unstorage the layer uses. getItemRaw answers the stored text: the layer parses it. */
 function fakeMount(values = new Map<string, string>()) {
-  const parse = (raw: string) => {
-    try {
-      return JSON.parse(raw)
-    } catch {
-      return raw
-    }
-  }
   return {
     values,
     ttls: new Map<string, number | undefined>(),
-    getItem: vi.fn(async (key: string): Promise<unknown> => {
-      const raw = values.get(key)
-      return raw === undefined ? null : parse(raw)
-    }),
-    setItem: vi.fn(async function (this: void, key: string, value: string, options?: { ttl?: number }) {
+    getItemRaw: vi.fn(async (key: string): Promise<unknown> => values.get(key) ?? null),
+    setItemRaw: vi.fn(async function (this: void, key: string, value: string, options?: { ttl?: number }) {
       values.set(key, value)
       mount.ttls.set(key, options?.ttl)
     }),
@@ -94,8 +84,8 @@ describe('unset', () => {
     state.privateConfig = {}
     const load = await instance()
     expect((await load('en', 'index')).data).toEqual(HOME)
-    expect(mount.getItem).not.toHaveBeenCalled()
-    expect(mount.setItem).not.toHaveBeenCalled()
+    expect(mount.getItemRaw).not.toHaveBeenCalled()
+    expect(mount.setItemRaw).not.toHaveBeenCalled()
   })
 })
 
@@ -117,15 +107,15 @@ describe('read order', () => {
   test('the local level answers before the storage', async () => {
     const load = await instance()
     await load('en', 'index')
-    mount.getItem.mockClear()
+    mount.getItemRaw.mockClear()
     await load('en', 'index')
-    expect(mount.getItem).not.toHaveBeenCalled()
+    expect(mount.getItemRaw).not.toHaveBeenCalled()
   })
 
   test('concurrent loads in one process share one read', async () => {
     const load = await instance()
     await Promise.all([load('en', 'index'), load('en', 'index'), load('en', 'index')])
-    expect(mount.getItem.mock.calls.filter(([key]) => key.endsWith(':index'))).toHaveLength(1)
+    expect(mount.getItemRaw.mock.calls.filter(([key]) => key.endsWith(':index'))).toHaveLength(1)
     expect(state.reads.filter((key) => key === 'index/en/data.json')).toHaveLength(1)
   })
 
@@ -150,14 +140,14 @@ describe('read order', () => {
   test('a disabled locale never reaches the storage', async () => {
     const load = await instance()
     expect((await load('xx', 'index')).data).toEqual({})
-    expect(mount.getItem).not.toHaveBeenCalled()
+    expect(mount.getItemRaw).not.toHaveBeenCalled()
   })
 
   test('dictionaries embedded in the bundle are not copied to the storage', async () => {
     state.embedded = true
     expect((await (await instance())('en', 'index')).data).toEqual(HOME)
-    expect(mount.getItem).not.toHaveBeenCalled()
-    expect(mount.setItem).not.toHaveBeenCalled()
+    expect(mount.getItemRaw).not.toHaveBeenCalled()
+    expect(mount.setItemRaw).not.toHaveBeenCalled()
   })
 
   test('with embedded dictionaries a remote host still goes through the storage', async () => {
@@ -234,7 +224,7 @@ describe('keys', () => {
     await (
       await instance()
     )('en', '..%2Fa:b?c')
-    const [key] = mount.getItem.mock.calls[0]!
+    const [key] = mount.getItemRaw.mock.calls[0]!
     expect(key.split(':')).toHaveLength(4)
     expect(key).not.toContain('..')
     expect(key).not.toContain('?')
@@ -244,7 +234,7 @@ describe('keys', () => {
     await (
       await instance()
     )('en', 'x'.repeat(length))
-    expect(mount.getItem.mock.calls.filter(([key]) => key.includes('xxx'))).toEqual([])
+    expect(mount.getItemRaw.mock.calls.filter(([key]) => key.includes('xxx'))).toEqual([])
   })
 
   test('a key past the limit skips the layer, whatever makes it long', async () => {
@@ -252,14 +242,14 @@ describe('keys', () => {
     await (
       await instance()
     )('en', 'index')
-    expect(mount.getItem).not.toHaveBeenCalled()
+    expect(mount.getItemRaw).not.toHaveBeenCalled()
   })
 
   test('a page name of 200 characters still uses it', async () => {
     await (
       await instance()
     )('en', 'x'.repeat(200))
-    expect(mount.getItem.mock.calls.filter(([key]) => key.includes('xxx'))).toHaveLength(1)
+    expect(mount.getItemRaw.mock.calls.filter(([key]) => key.includes('xxx'))).toHaveLength(1)
   })
 })
 
@@ -311,14 +301,14 @@ describe('what comes back is validated', () => {
   })
 
   test('an object from a driver that parses for itself is accepted', async () => {
-    mount.getItem.mockResolvedValueOnce({ title: 'From KV' })
+    mount.getItemRaw.mockResolvedValueOnce({ title: 'From KV' })
     expect((await (await instance())('en', 'index')).data).toEqual({ title: 'From KV' })
   })
 
   test('an error a driver returns instead of throwing is a miss: it never becomes a dictionary', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const leak = Object.assign(new Error('EACCES'), { errno: -13, code: 'EACCES', path: '/secret/mount/key' })
-    mount.getItem.mockResolvedValueOnce(leak)
+    mount.getItemRaw.mockResolvedValueOnce(leak)
     const entry = await (await instance())('en', 'index')
     expect(entry.data).toEqual(HOME)
     expect(entry.json).not.toContain('/secret')
@@ -335,7 +325,7 @@ describe('what comes back is validated', () => {
     await real.setItem(KEY, '{"hello":"Stored"}')
     const file = join(base, ...KEY.split(':'))
     chmodSync(file, 0)
-    expect(await real.getItem(KEY)).toBeInstanceOf(Error)
+    expect(await real.getItemRaw(KEY)).toBeInstanceOf(Error)
 
     mount = real as never
     const entry = await (await instance())('en', 'index')
@@ -371,9 +361,9 @@ describe('made-up pages add no keys', () => {
   test('a page with no folder costs one storage read, not one per request', async () => {
     const load = await instance()
     await load('en', 'no-such-page')
-    mount.getItem.mockClear()
+    mount.getItemRaw.mockClear()
     await load('en', 'no-such-page')
-    expect(mount.getItem).not.toHaveBeenCalled()
+    expect(mount.getItemRaw).not.toHaveBeenCalled()
   })
 
   test('source: the merged root is not stored again under the page name', async () => {
@@ -489,7 +479,7 @@ describe('a missing root file, read locally', () => {
     const partial = await load('en', 'about')
     expect(partial.data).toEqual({ title: 'About' })
     expect(partial.partial).toBe(true)
-    expect(mount.setItem).not.toHaveBeenCalled()
+    expect(mount.setItemRaw).not.toHaveBeenCalled()
 
     // nor the LRU: each load reads its files again
     state.reads = []
@@ -503,7 +493,7 @@ describe('a missing root file, read locally', () => {
       'about/en/data.json',
       '__root/en/data.json',
     ])
-    expect(mount.setItem).not.toHaveBeenCalled()
+    expect(mount.setItemRaw).not.toHaveBeenCalled()
 
     file('__root/en/data.json', { hello: 'Hello', ...mark })
     const whole = await load('en', 'about')
@@ -666,7 +656,7 @@ describe('a failed local read', () => {
 describe('a failing storage never reaches the page', () => {
   test('a read that throws falls back to the source, one warning', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    mount.getItem.mockRejectedValue(new Error('ECONNREFUSED'))
+    mount.getItemRaw.mockRejectedValue(new Error('ECONNREFUSED'))
     const load = await instance()
     expect((await load('en', 'index')).data).toEqual(HOME)
     expect((await load('de', 'index')).data).toEqual({})
@@ -677,7 +667,7 @@ describe('a failing storage never reaches the page', () => {
   test('warnings are throttled to one a minute, across cooldowns', async () => {
     vi.useFakeTimers()
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    mount.getItem.mockRejectedValue(new Error('down'))
+    mount.getItemRaw.mockRejectedValue(new Error('down'))
     const load = await instance()
     await load('en', 'a1')
     await load('en', 'a2')
@@ -692,7 +682,7 @@ describe('a failing storage never reaches the page', () => {
 
   test('a failed write is ignored', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    mount.setItem.mockRejectedValue(new Error('READONLY'))
+    mount.setItemRaw.mockRejectedValue(new Error('READONLY'))
     expect((await (await instance())('en', 'index')).data).toEqual(HOME)
     expect(warn.mock.calls[0]![0]).toContain('READONLY')
   })
@@ -700,7 +690,7 @@ describe('a failing storage never reaches the page', () => {
   test('a failed write does not close the reads', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     mount.values.set('i18n-micro:build-a~hash~~:de:index', '{"hello":"shared"}')
-    mount.setItem.mockRejectedValue(new Error('READONLY'))
+    mount.setItemRaw.mockRejectedValue(new Error('READONLY'))
     const load = await instance()
     await load('en', 'index')
     expect((await load('de', 'index')).data).toEqual({ hello: 'shared' })
@@ -717,7 +707,7 @@ describe('a failing storage never reaches the page', () => {
   test('a first read may take the handshake of a slow store: it still hits, and nothing closes', async () => {
     vi.useFakeTimers()
     mount.values.set(KEY, '{"hello":"shared"}')
-    mount.getItem.mockImplementation(async () => {
+    mount.getItemRaw.mockImplementation(async () => {
       await new Promise((resolve) => setTimeout(resolve, 900))
       return { hello: 'shared' }
     })
@@ -731,7 +721,7 @@ describe('a failing storage never reaches the page', () => {
   test('a hanging storage: a long deadline once, short ones on probation, closed after three, and no timer left', async () => {
     vi.useFakeTimers()
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    mount.getItem.mockImplementation(() => new Promise(() => {}))
+    mount.getItemRaw.mockImplementation(() => new Promise(() => {}))
     const load = await instance()
 
     // a page with no folder reads its key, then the root's
@@ -748,10 +738,10 @@ describe('a failing storage never reaches the page', () => {
     await vi.advanceTimersByTimeAsync(250)
     await second
 
-    mount.getItem.mockClear()
+    mount.getItemRaw.mockClear()
     expect((await load('de', 'd')).data).toEqual({})
-    expect(mount.getItem).not.toHaveBeenCalled()
-    expect(mount.setItem).not.toHaveBeenCalled()
+    expect(mount.getItemRaw).not.toHaveBeenCalled()
+    expect(mount.setItemRaw).not.toHaveBeenCalled()
     expect(warn.mock.calls[0]![0]).toContain('no answer in 1000 ms')
   })
 
@@ -760,32 +750,32 @@ describe('a failing storage never reaches the page', () => {
     const load = await instance()
     await load('en', '__root')
     for (const page of ['a1', 'a2', 'a3', 'a4']) {
-      mount.getItem.mockRejectedValueOnce(new Error('blip'))
+      mount.getItemRaw.mockRejectedValueOnce(new Error('blip'))
       await load('en', page)
       await load('de', page)
     }
-    mount.getItem.mockClear()
+    mount.getItemRaw.mockClear()
     await load('en', 'a5')
-    expect(mount.getItem).toHaveBeenCalled()
+    expect(mount.getItemRaw).toHaveBeenCalled()
     expect(warn.mock.calls[0]![0]).toContain('blip')
   })
 
   test('the layer comes back after the cooldown, with its long deadline', async () => {
     vi.useFakeTimers()
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    mount.getItem.mockRejectedValue(new Error('down'))
+    mount.getItemRaw.mockRejectedValue(new Error('down'))
     const load = await instance()
     await load('en', 'a1')
     await load('en', 'a2')
     await load('en', 'a3')
-    mount.getItem.mockClear()
+    mount.getItemRaw.mockClear()
     await load('en', 'a4')
-    expect(mount.getItem).not.toHaveBeenCalled()
+    expect(mount.getItemRaw).not.toHaveBeenCalled()
 
     vi.advanceTimersByTime(5_000)
-    mount.getItem.mockResolvedValue(null)
+    mount.getItemRaw.mockResolvedValue(null)
     await load('de', 'index')
-    expect(mount.getItem).toHaveBeenCalled()
+    expect(mount.getItemRaw).toHaveBeenCalled()
     expect(warn.mock.calls[0]![0]).toContain('down')
   })
 })
@@ -799,6 +789,6 @@ describe('an unknown mount', () => {
     await load('de', 'index')
     expect(warn).toHaveBeenCalledTimes(1)
     expect(warn.mock.calls[0]![0]).toContain('"shared"')
-    expect(mount.getItem).not.toHaveBeenCalled()
+    expect(mount.getItemRaw).not.toHaveBeenCalled()
   })
 })

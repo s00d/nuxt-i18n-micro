@@ -34,6 +34,8 @@ const DICTIONARIES: Record<string, Record<string, unknown>> = {
     unicode: 'Привет, {name} 👋',
   },
   ru: { apples: 'нет яблок | {count} яблоко | {count} яблока | {count} яблок' },
+  // an own `toString` that is no method: `String()` throws on the subtree
+  trap: { menu: { toString: 'x' }, list: [{ toString: 'x' }, 'b'] },
 }
 
 vi.mock('../../src/runtime/server/utils/server-loader', () => ({
@@ -124,4 +126,14 @@ test('the helpers on t answer as the page does: tc, tn, td, tdr, has', async () 
 test('requests share the formatters of one config', async () => {
   const { formatterFor } = await import('../../src/runtime/utils/formatter')
   expect(formatterFor(state.config as never)).toBe(formatterFor(state.config as never))
+})
+
+test('a subtree with an own non-function toString converts as core does, not a 500', async () => {
+  const { useTranslationServerMiddleware } = await import('../../src/runtime/server/utils/translation-server-middleware')
+  const { textOf } = await import('@i18n-micro/core')
+  const t = await useTranslationServerMiddleware(event(), undefined, 'trap')
+  expect(t('menu')).toBe(textOf(DICTIONARIES.trap!.menu))
+  expect(t('menu')).toBe('[object Object]')
+  expect(t('list')).toBe('[object Object],b')
+  expect(t('menu.toString', { a: 1 })).toBe('x')
 })

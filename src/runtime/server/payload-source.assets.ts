@@ -11,10 +11,11 @@ export async function readPayload(relPath: string): Promise<Record<string, unkno
   const safeRel = resolveContainedRelPath(relPath)
   if (!safeRel) return null
   const key = safeRel.split('/').join(':')
-  const value = await useStorage().getItem(`assets:i18n:${key}`)
-  if (value === null || value === undefined) return null
-  // a payload that does not parse is a failed read, not an empty dictionary
-  if (typeof value === 'string') return JSON.parse(value) as Record<string, unknown>
-  if (typeof value === 'object') return value as Record<string, unknown>
-  return {}
+  // the text (a string, or the dev fs driver's Buffer), not getItem's destr: one `JSON.parse`, as the fs reader does. A
+  // `__proto__` key stays an own key core's lookup never reads. A payload that does not parse is a failed read
+  const raw = await useStorage().getItemRaw(`assets:i18n:${key}`)
+  if (raw === null || raw === undefined) return null
+  const value: unknown = JSON.parse(String(raw))
+  if (typeof value === 'string') throw new SyntaxError(`[i18n] Not a dictionary: ${relPath}`)
+  return value === null || typeof value === 'object' ? (value as Record<string, unknown> | null) : {}
 }

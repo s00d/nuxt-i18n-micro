@@ -28,12 +28,13 @@ export const EMPTY_BODY = `{"${EMPTY_MARK}":1}`
 export const PAYLOAD_FORMAT = 2
 
 /**
- * No own key, not even the marker: a body neither the build nor the route wrote.
+ * No own key, not even the marker: a body neither the build nor the route wrote. Own keys come first in `for…in`, so a
+ * dictionary returns on the first turn; the check skips only an enumerable key some library put on `Object.prototype`.
  * ponytail: `for…in` collects every enumerable key before the first turn in V8, so O(top-level keys) (~14 µs at 1,000),
  * once per fetched chunk and dwarfed by its JSON parse (~324 µs there); no cheaper own-key check exists.
  */
 export function isUnmarkedEmpty(file: Record<string, unknown>): boolean {
-  for (const _ in file) return false
+  for (const key in file) if (Object.hasOwn(file, key)) return false
   return true
 }
 

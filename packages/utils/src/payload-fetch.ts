@@ -4,8 +4,30 @@ import { buildTranslationPayloadFetchRequest } from './payload-url'
 
 export type TranslationPayloadFetcher = <T>(
   path: string,
-  options: { baseURL: string; params?: Record<string, string | number>; cache?: RequestCache; timeout?: number; keepalive?: boolean },
+  options: {
+    baseURL: string
+    params?: Record<string, string | number>
+    cache?: RequestCache
+    timeout?: number
+    keepalive?: boolean
+    parseResponse?: (text: string) => unknown
+  },
 ) => Promise<T>
+
+/**
+ * A dictionary body for `$fetch`: plain `JSON.parse`, not ofetch's default destr, which is slower on a large file, warns on
+ * and drops a `__proto__` key, and drops `constructor` holding `prototype`. A `__proto__` key is now kept as an own key that
+ * core's lookup never reads; a `constructor.prototype` key now translates. A body that is not JSON comes back as its text,
+ * as from destr: an empty body or an HTML shell keeps its meaning to the caller, and a 404's body never throws. Every body is
+ * read as text, so a dictionary served as `text/plain` or `application/octet-stream` parses too.
+ */
+export function parsePayloadBody(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return text
+  }
+}
 
 /**
  * A host that never answers must not hold a page, and the load every next page waits on. Until the headers only: a slow
@@ -42,6 +64,7 @@ export async function fetchTranslationPayloadFromHost(
       baseURL: request.baseURL,
       params: request.params,
       timeout: HOST_TIMEOUT_MS,
+      parseResponse: parsePayloadBody,
     })
     // a 200 with another body (an HTML fallback, an array, `null`) is a failed load, not an empty dictionary. No body at all is empty: `$fetch` gives `''`
     const empty = data === undefined || data === ''

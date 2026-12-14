@@ -1,4 +1,4 @@
-import { fetchTranslationPayloadFromHost } from '../src/payload-fetch'
+import { fetchTranslationPayloadFromHost, parsePayloadBody } from '../src/payload-fetch'
 import { describe, expect, it, vi } from 'vitest'
 
 describe('fetchTranslationPayloadFromHost', () => {
@@ -22,6 +22,7 @@ describe('fetchTranslationPayloadFromHost', () => {
       baseURL: 'https://cdn.example.com',
       params: { v: 42 },
       timeout: 60_000,
+      parseResponse: parsePayloadBody,
     })
   })
 
@@ -58,5 +59,15 @@ describe('fetchTranslationPayloadFromHost', () => {
 
   it.each([undefined, ''])('reads an empty 200 (%j) as an empty dictionary', async (body) => {
     await expect(fetchWith(vi.fn().mockResolvedValue(body) as never)).resolves.toEqual({})
+  })
+
+  it.each([
+    ['a dictionary', '{"a":1}', { a: 1 }],
+    ['a __proto__ key, as an own key', '{"__proto__":{"x":1}}', JSON.parse('{"__proto__":{"x":1}}')],
+    ['an empty body, as its text', '', ''],
+    ['an HTML body, as its text', '<!doctype html>', '<!doctype html>'],
+    ['invalid JSON, as its text', '{"a":', '{"a":'],
+  ])('parsePayloadBody reads %s', (_name, text, parsed) => {
+    expect(parsePayloadBody(text)).toStrictEqual(parsed)
   })
 })

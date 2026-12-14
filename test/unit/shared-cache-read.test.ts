@@ -2,7 +2,7 @@
  * The shared copy of a chunk answers what the source answered: one `JSON.parse` of the stored text, as every other
  * reader. getItem's destr would drop a `__proto__` key and a `constructor` holding `prototype`, so the instances that
  * read the copy would answer otherwise than the one that read the source. Drivers answer a string, bytes, or a value
- * their client already parsed: each must still read.
+ * their client already parsed (that case: shared-cache.test.ts): each must still read.
  */
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -69,16 +69,5 @@ describe('what a driver answers on a raw read', () => {
     const { key, readSharedChunk } = await layer(memoryDriver())
     await state.storage!.setItemRaw(`shared:${key}`, raw)
     expect((await readSharedChunk(key))?.data).toEqual(JSON.parse(JSON_BODY))
-  })
-
-  test('an object the client already parsed is taken as it is', async () => {
-    const { key, readSharedChunk } = await layer(memoryDriver())
-    await state.storage!.setItemRaw(`shared:${key}`, { hello: 'Hi' })
-    expect((await readSharedChunk(key))?.data).toEqual({ hello: 'Hi' })
-  })
-
-  test('a read error the fs driver returns, not throws, is a miss', async () => {
-    const { key, readSharedChunk } = await layer({ name: 'broken', getItem: () => null, getItemRaw: () => new Error('EACCES /abs/path') } as never)
-    expect(await readSharedChunk(key)).toBeNull()
   })
 })

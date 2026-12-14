@@ -10,7 +10,9 @@ const fromModule = (source: string) => new Function(`return ${source}`)() as Rec
 
 describe('routeMessages emitted as JS', () => {
   it('a __proto__ key in a page dictionary answers nothing through t, ts or has', () => {
-    const home = fromModule('{"title":"Home","__proto__":{"polluted":"from-page-proto","toString":"shadow"},"a":{"__proto__":{"x":"from-nested-proto"}}}')
+    const home = fromModule(
+      '{"title":"Home","__proto__":{"polluted":"from-page-proto","toString":"shadow"},"a":{"__proto__":{"x":"from-nested-proto"}}}',
+    )
     expect(Object.getPrototypeOf(home)).not.toBe(Object.prototype)
     const { i18n } = createI18n({ locale: 'en', defaultLocale: 'en', messages: { en: { hello: 'Hi' } }, routeMessages: { home: { en: home } } })
     expect(i18n.t('title', undefined, undefined, 'home')).toBe('Home')

@@ -54,8 +54,16 @@ describe('the build', () => {
       expect([path, data[EMPTY_MARK]]).toEqual([path, keys.length || split ? undefined : 1])
       if (data[EMPTY_MARK]) expect([path, data]).toEqual([path, marked])
     }
-    expect(Object.keys(out).filter((path) => out[path]![EMPTY_MARK]).sort()).toEqual(
-      split ? [] : disablePageLocales ? ['__root/xx/data.json', '__root/yy/data.json', 'index/xx/data.json', 'index/yy/data.json'] : ['__root/xx/data.json', '__root/yy/data.json', 'about/xx/data.json', 'index/xx/data.json', 'index/yy/data.json'],
+    expect(
+      Object.keys(out)
+        .filter((path) => out[path]![EMPTY_MARK])
+        .sort(),
+    ).toEqual(
+      split
+        ? []
+        : disablePageLocales
+          ? ['__root/xx/data.json', '__root/yy/data.json', 'index/xx/data.json', 'index/yy/data.json']
+          : ['__root/xx/data.json', '__root/yy/data.json', 'about/xx/data.json', 'index/xx/data.json', 'index/yy/data.json'],
     )
   })
 })

@@ -6,6 +6,7 @@ import { deepMergeTranslationsRecursive } from '@i18n-micro/utils/deep-merge'
 import { additionalTranslationRoots } from '@i18n-micro/utils/load-dir'
 import { mergeOverRoot, mergeSourceTranslations, PREMERGED_ROOT_MARK, PREMERGED_ROOT_PAGE } from '@i18n-micro/utils/merge-source'
 import { readTranslationFile } from '../runtime/server/internal/translation-watcher'
+import { EMPTY_BODY } from '../runtime/utils/translation-entry'
 
 export interface PreMergeLocaleInfo {
   code: string
@@ -178,7 +179,9 @@ async function writeChunks(options: PreMergeOptions): Promise<void> {
   const write = (page: string, locale: string, data: Tree) => {
     const targetPath = join(outputDir, page, locale, 'data.json')
     mkdirSync(dirname(targetPath), { recursive: true })
-    writeFileSync(targetPath, JSON.stringify(data))
+    const json = JSON.stringify(data)
+    // marked: the client takes a bare `{}` for a proxy's placeholder (#326). A split build's files all hold the root mark
+    writeFileSync(targetPath, json === '{}' ? EMPTY_BODY : json)
   }
   const split = rootDelta && !disablePageLocales
   await Promise.all(

@@ -14,9 +14,23 @@ export function toEntry(data: Translations): ServerTranslationCacheEntry {
   }
 }
 
-/** The root mark of a file just read, taken off it: nothing above the loader sees one. `undefined`: a whole chunk. */
+/**
+ * A real empty dictionary on the wire (#326): the build writes it for a file with no key, the route answers it for an
+ * empty one. A body with no key at all is then nobody's dictionary: a proxy's or a CDN's placeholder, a failed load.
+ */
+export const EMPTY_MARK = '__i18n_empty'
+export const EMPTY_BODY = `{"${EMPTY_MARK}":1}`
+
+/** No own key, not even the marker: a body neither the build nor the route wrote. Stops at the first key. */
+export function isUnmarkedEmpty(file: Record<string, unknown>): boolean {
+  for (const _ in file) return false
+  return true
+}
+
+/** The root mark of a file just read, and the empty marker, taken off it: nothing above the loader sees one. `undefined`: a whole chunk. */
 export function takeRootMark(file: Record<string, unknown>): string | undefined {
   const mark = file[PREMERGED_ROOT_MARK]
   delete file[PREMERGED_ROOT_MARK]
+  delete file[EMPTY_MARK]
   return typeof mark === 'string' ? mark : undefined
 }

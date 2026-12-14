@@ -48,7 +48,8 @@ vi.mock('#i18n-internal/config', () => ({
   getI18nConfig: () => state.config,
   readPayload: async (key: string) => {
     state.reads.push(key)
-    const value = state.files[key] ?? {}
+    // the real readers: no file is `null`, an empty file is `{}`
+    const value = state.files[key] ?? null
     if (value instanceof Error) throw value
     return value
   },

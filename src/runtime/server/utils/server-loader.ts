@@ -10,8 +10,8 @@
  * premerged mode every page without its own payload shares the root entry — so request URLs
  * with made-up page names cannot grow memory. (With `cacheStorage` such a name keeps one LRU slot.)
  *
- * A failed read rejects: no level may keep it, the next request reads again. A 404 from a host is an
- * answer, `NO_FILE`, for this request only: a file can appear with the host's next deploy, and `cacheTtl`
+ * A failed read rejects: no level may keep it, the next request reads again. A 404 from a host, or a missing
+ * root file, is an answer, `NO_FILE`, for this request only: a file can appear with the host's next deploy, and `cacheTtl`
  * is off by default. ponytail: a page the host has no file for costs one request per render; a negative
  * cache would hide the file for as long as it lives.
  */
@@ -170,8 +170,12 @@ async function load(locale: string, page: string, config: ResolvedI18nConfig): P
   }
   // a page payload always carries the root keys: an empty one means the page has no folder,
   // and it shares the root entry (made-up page names cannot add entries)
-  const own = toTranslations(await readPayload(toPremergedStorageKey(page, locale)))
-  if (Object.keys(own).length || page === rootPage(config)) return settle(locale, page, own, config)
+  const file = await readPayload(toPremergedStorageKey(page, locale))
+  const isRoot = page === rootPage(config)
+  // the build always writes the root, even `{}`: without it there is nothing to show, and nothing to keep
+  if (!file && isRoot) return { entry: NO_FILE, shared: true }
+  const own = toTranslations(file)
+  if (Object.keys(own).length || isRoot) return settle(locale, page, own, config)
   return { entry: await rootChunk(locale, config), shared: true }
 }
 
@@ -192,6 +196,9 @@ async function settle(locale: string, page: string, file: Record<string, unknown
   }
   const merged = mergeOverRoot(root.data, file)
   const entry = merged === root.data ? root : toEntry(merged)
-  // a root the host has not got yet (a deploy in progress): what this request shows, not a dictionary to keep
-  return root === NO_FILE ? { entry, shared: true, partial: true } : { entry, marked: true }
+  if (root !== NO_FILE) return { entry, marked: true }
+  // a root the host has not got yet (a deploy in progress), or a file missing: what this request shows, not a
+  // dictionary to keep. The flag tells the route not to pin it; an empty delta is `NO_FILE` itself, left as is
+  if (entry !== NO_FILE) entry.partial = true
+  return { entry, shared: true, partial: true }
 }

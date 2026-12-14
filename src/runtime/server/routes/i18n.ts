@@ -44,7 +44,8 @@ export default defineEventHandler(async (event) => {
   // when the request is actually versioned.
   if (!import.meta.dev) {
     // nothing to pin in `{}`: the page may exist on the host tomorrow, and a browser would keep this for a year
-    const cacheControl = payloadCacheControl(event, config, json === '{}')
+    // nor in a delta with no root under it: the root may be there on the next request
+    const cacheControl = payloadCacheControl(event, config, json === '{}' || entry.partial)
     if (cacheControl) {
       setResponseHeader(event, 'Cache-Control', cacheControl)
     }

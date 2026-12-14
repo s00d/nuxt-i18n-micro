@@ -13,7 +13,9 @@ vi.mock('#i18n-internal/config', () => ({
   getI18nConfig: () => state.config,
   readPayload: async (key: string) => {
     state.reads.push(key)
-    return structuredClone(state.files[key] ?? {})
+    // the real readers: no file is `null`, an empty file is `{}`
+    const file = state.files[key]
+    return file === undefined ? null : structuredClone(file)
   },
   embeddedPayloads: false,
 }))
@@ -24,8 +26,11 @@ async function instance() {
   return (await import('../../src/runtime/server/utils/server-loader')).loadTranslationsFromServer
 }
 
+const noFile = async () => (await import('../../src/runtime/server/utils/server-loader')).NO_FILE
+
 const ROOT = '__root/en/data.json'
 beforeEach(() => {
+  state.config = { locales: [{ code: 'en' }], translationPayloadMode: 'premerged', apiBaseUrl: '_locales' }
   state.reads = []
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
@@ -117,4 +122,63 @@ test('a host with whole files keeps working, no root asked', async () => {
   const load = await instance()
   expect((await load('en', 'a')).data).toEqual({ whole: 1 })
   expect(asked).toHaveLength(1)
+})
+
+test.for([
+  ['__root', false],
+  ['index', true],
+] as const)('a missing root (%s) is no file, kept nowhere: the next request reads it when it appears', async ([root, disablePageLocales]) => {
+  state.config.disablePageLocales = disablePageLocales
+  state.files = {}
+  const load = await instance()
+  const NO_FILE = await noFile()
+  expect(await load('en', root)).toBe(NO_FILE)
+  expect(await load('en', 'no-such-page')).toBe(NO_FILE)
+  state.files[`${root}/en/data.json`] = { nav: 'root' }
+  expect((await load('en', root)).data).toEqual({ nav: 'root' })
+  expect((await load('en', 'no-such-page')).data).toEqual({ nav: 'root' })
+})
+
+test('an existing empty root is a dictionary: no 404, and it stays cached', async () => {
+  state.files = { [ROOT]: {} }
+  const load = await instance()
+  const entry = await load('en', '__root')
+  expect(entry).not.toBe(await noFile())
+  expect(entry.data).toEqual({})
+  const reads = state.reads.length
+  expect(await load('en', '__root')).toBe(entry)
+  expect(state.reads).toHaveLength(reads)
+})
+
+test('an existing root of only its mark is a dictionary too', async () => {
+  state.files = { [ROOT]: { [MARK]: 'r' }, 'about/en/data.json': { title: 'About', [MARK]: 'r' } }
+  const load = await instance()
+  expect(await load('en', '__root')).not.toBe(await noFile())
+  const about = await load('en', 'about')
+  expect(about.data).toEqual({ title: 'About' })
+  expect(about.partial).toBeUndefined()
+})
+
+test('a delta on a missing root is partial: kept nowhere, the next request merges it over the root', async () => {
+  delete state.files[ROOT]
+  const load = await instance()
+  const partial = await load('en', 'about')
+  expect(partial.data).toEqual({ title: 'About', nested: { b: 3 } })
+  expect(partial.partial).toBe(true)
+  state.files[ROOT] = { nav: 'root', nested: { a: 1, b: 2 }, [MARK]: 'r' }
+  const whole = await load('en', 'about')
+  expect(whole.data).toEqual({ nav: 'root', nested: { a: 1, b: 3 }, title: 'About' })
+  expect(whole.partial).toBeUndefined()
+})
+
+test('source mode is unchanged: missing source files merge to an empty dictionary, which is kept', async () => {
+  state.config.translationPayloadMode = 'source'
+  state.files = {}
+  const load = await instance()
+  const entry = await load('en', 'about')
+  expect(entry).not.toBe(await noFile())
+  expect(entry.data).toEqual({})
+  const reads = state.reads.length
+  expect(await load('en', 'about')).toBe(entry)
+  expect(state.reads).toHaveLength(reads)
 })

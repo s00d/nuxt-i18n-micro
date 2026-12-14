@@ -84,6 +84,15 @@ describe('/_locales', () => {
     expect(e.node.res.getHeader('cache-control')).toBe('public, max-age=0, must-revalidate')
   })
 
+  test('a delta with no root under it is never immutable', async () => {
+    state.load.mockResolvedValue({ data: { a: 1 }, json: '{"a":1}', partial: true })
+    const e = request()
+    await (
+      await route()
+    )(e)
+    expect(e.node.res.getHeader('cache-control')).toBe('public, max-age=0, must-revalidate')
+  })
+
   test('the dictionary is returned, not sent: a sent response reaches beforeResponse and its header writes throw (#325)', async () => {
     state.load.mockResolvedValue({ data: { a: 1 }, json: '{"a":1}' })
     const e = request()

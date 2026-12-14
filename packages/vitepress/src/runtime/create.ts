@@ -64,7 +64,9 @@ function applyRouteMessages(
   if (!routeMessages) return
   for (const [routeName, byLocale] of Object.entries(routeMessages)) {
     for (const [locale, translations] of Object.entries(byLocale)) {
-      plugin.global.addRouteTranslations(locale, routeName, translations, false)
+      // merged, as the root `messages` are: a copy of own keys. A module-emitted `"__proto__"` key is the object's
+      // prototype, which a raw store would serve; and the home page (`index`) joins the root chunk instead of replacing it
+      plugin.global.addRouteTranslations(locale, routeName, translations)
     }
   }
 }

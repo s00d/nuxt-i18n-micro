@@ -88,10 +88,28 @@ export function sharedChunkKey(locale: string, page: string, config: ResolvedI18
   return key.length > MAX_KEY_LENGTH ? null : key
 }
 
+const utf8 = new TextDecoder()
+
+/**
+ * The stored text, parsed once as the source was: getItem's destr drops a `__proto__` key and a `constructor` holding
+ * `prototype`, so the instances reading the copy would answer otherwise. A raw read answers what the driver holds: a
+ * string, bytes (fs, s3, netlify), or a value its client already parsed (Upstash, Vercel KV), taken as it is.
+ * Text that does not parse is a corrupt value: `undefined`, a miss.
+ */
+function parsed(raw: unknown): unknown {
+  try {
+    if (typeof raw === 'string') return JSON.parse(raw)
+    if (raw instanceof ArrayBuffer || ArrayBuffer.isView(raw)) return JSON.parse(utf8.decode(raw))
+  } catch {
+    return undefined
+  }
+  return raw
+}
+
 /**
  * Only what parses to a non-empty plain object is a chunk. That is a check on the value, not on the store:
- * unstorage's fs drivers *return* a read error (with the absolute path in it), and getItem runs destr,
- * so a corrupt string comes back as a string. Neither counts against the store: one URL must not close it.
+ * unstorage's fs drivers *return* a read error (with the absolute path in it), and a corrupt string does not
+ * parse. Neither counts against the store: one URL must not close it.
  */
 function toChunk(value: unknown): ServerTranslationCacheEntry | null {
   if (!value || Object.getPrototypeOf(value) !== Object.prototype || !Object.keys(value).length) return null
@@ -101,9 +119,9 @@ function toChunk(value: unknown): ServerTranslationCacheEntry | null {
 export async function readSharedChunk(key: string): Promise<ServerTranslationCacheEntry | null> {
   if (Date.now() < closedUntil) return null
   try {
-    const value = await withDeadline(() => sharedStorage()!.getItem(key), failures ? PROBATION_TIMEOUT_MS : TRUSTED_TIMEOUT_MS)
+    const raw = await withDeadline(() => sharedStorage()!.getItemRaw(key), failures ? PROBATION_TIMEOUT_MS : TRUSTED_TIMEOUT_MS)
     failures = 0
-    return toChunk(value)
+    return toChunk(parsed(raw))
   } catch (error) {
     if (++failures >= FAILURES_TO_CLOSE) closedUntil = Date.now() + COOLDOWN_MS
     warn(error)

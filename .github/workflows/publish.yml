@@ -1,0 +1,68 @@
+name: publish
+
+# Publishes to npm through trusted publishing (OIDC): no npm token is stored. Each package names this workflow and the
+# `npm` environment as its trusted publisher on npmjs.com.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Root version bump. "none" ships only the packages whose version is not on npm yet'
+        type: choice
+        options: [none, patch, minor, major]
+        default: none
+
+# two publishes at once would bump, tag and push over each other
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions:
+  contents: write # the release commit, its tag and the GitHub release
+  id-token: write # the OIDC token npm trades for a publish token
+  actions: write # `--ci-passed` reads the `ci` runs of the commit; the docs deploy is dispatched
+
+jobs:
+  publish:
+    # what ships is what `ci.yml` tested on main
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # changelogen reads the tags to pick the range of the changelog
+          fetch-depth: 0
+      # no dependency cache in a release build: a poisoned cache would ship
+      - uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      # trusted publishing needs npm 11.5.1 or later; `pnpm publish` hands each tarball to npm
+      - run: npm install -g npm@^11.5.1
+      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/prepare
+      - name: Git identity for the release commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Check, build, bump and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          if [ "$BUMP" = none ]; then pnpm -C scripts cli publish --ci-passed
+          else pnpm -C scripts cli publish --ci-passed --bump "$BUMP"; fi
+      - name: GitHub release
+        if: inputs.bump != 'none'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          # the version's CHANGELOG.md section, as `cli release` wrote it; creates the release, or updates it on a rerun
+          pnpm exec changelogen gh release "${version}"
+          gh release view "${version}" --json body -q .body
+          # a release made with GITHUB_TOKEN starts no workflow, so docs.yml never sees `release: published`
+          gh workflow run docs.yml --ref main

@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest'
 import {
   domainPayloadFilter,
   embeddedPayloadIgnore,
+  embeddedPayloadSkippedDirs,
   getStaticPayloadWarning,
   getTranslationPayloadMisconfigurationWarnings,
   getTranslationPayloadSizeWarning,
@@ -91,6 +92,7 @@ describe('translationPayloads build options', () => {
   test('without page locales the server bundle leaves out the premerged root copy, and nothing else', () => {
     const premerged = resolveTranslationPayloadOptions({})
     expect(embeddedPayloadIgnore(premerged, true)).toEqual(['__root/**'])
+    expect(embeddedPayloadSkippedDirs(premerged, true)).toEqual(['__root'])
     expect(embeddedPayloadIgnore(premerged, false)).toEqual([])
     expect(embeddedPayloadIgnore(resolveTranslationPayloadOptions({ translationPayloads: { mode: 'source' } }), true)).toEqual([])
   })

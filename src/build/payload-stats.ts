@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { brotliCompressSync, constants as zlibConstants, gzipSync } from 'node:zlib'
-import { isAbsolute, join, relative } from 'node:path'
+import { isAbsolute, join, relative, sep } from 'node:path'
 import type { TranslationPayloadMode, TranslationPayloadStats } from './payload-config'
 
 /**
@@ -49,14 +49,22 @@ const EMBED_LIMITS: { preset: (name: string) => boolean; bytes: number; compress
  * only: the app comes on top. ponytail: gzip per file, close to one archive of the bundle since
  * the window is 32 KB; a build of a bigger app can pass this check and still fail at deploy.
  */
-export function getEmbeddedPayloadSizeWarning(preset: string, dir: string, mode: TranslationPayloadMode): string | null {
+export function getEmbeddedPayloadSizeWarning(
+  preset: string,
+  dir: string,
+  mode: TranslationPayloadMode,
+  /** Top folders the bundle leaves out (`embeddedPayloadSkippedDirs`): they cost the bundle nothing. */
+  skippedDirs: string[] = [],
+): string | null {
   const limit = EMBED_LIMITS.find((entry) => entry.preset(preset))
   if (!limit) return null
-  const { totalBytes } = scanTranslationPayloadDirectory(dir)
+  const skipped = skippedDirs.map((name) => join(dir, name))
+  const files = existsSync(dir) ? collectJsonFiles(dir).filter((file) => !skipped.some((folder) => file.startsWith(folder + sep))) : []
+  const totalBytes = files.reduce((sum, file) => sum + statSync(file).size, 0)
   // gzip only shrinks: most builds never pay for it
   if (totalBytes <= limit.bytes) return null
   if (limit.compressed) {
-    const gzipBytes = collectJsonFiles(dir).reduce((sum, file) => sum + gzipSync(readFileSync(file)).length, 0)
+    const gzipBytes = files.reduce((sum, file) => sum + gzipSync(readFileSync(file)).length, 0)
     if (gzipBytes <= limit.bytes) return null
     // decimal, as these limits are: 20.5 MB must not print as 19.5 next to a limit of 20
     return embeddedSizeMessage(preset, `${(gzipBytes / 1_000_000).toFixed(1)} MB gzip`, limit.text, mode)

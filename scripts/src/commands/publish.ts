@@ -131,7 +131,9 @@ export const publishCommand = defineCommand({
     if (ciPassed) assertCiPassed(force)
     if (skipTests) console.log('Skipping local tests: --skip-tests, CI not checked.')
 
-    if (!checkOnly) step(['run', 'release:auth'])
+    // under trusted publishing (`publish.yml`) npm trades the job's OIDC token at publish time: there is no session to check
+    const oidc = Boolean(process.env.ACTIONS_ID_TOKEN_REQUEST_URL)
+    if (!checkOnly && !oidc) step(['run', 'release:auth'])
     step(['run', 'prepack'])
     for (const check of CHECKS) step(['run', ...check])
     if (!ciPassed && !skipTests) step(['run', 'test'])

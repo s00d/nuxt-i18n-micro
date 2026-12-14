@@ -4,6 +4,12 @@ description: After setup, the log dir for the CI report, then packages, `.nuxt` 
 runs:
   using: composite
   steps:
+    # The Linux image lists packages.microsoft.com, which nothing here installs from. One 403 from it fails `apt-get update`,
+    # and with it `playwright install --with-deps` (a chromium e2e job on PR #328, while firefox and webkit installed fine).
+    - name: Drop the unused Microsoft apt source
+      if: runner.os == 'Linux'
+      shell: bash
+      run: sudo find /etc/apt/sources.list.d -name 'microsoft*' -print -delete
     - name: Prepare CI log dir
       shell: bash
       run: |

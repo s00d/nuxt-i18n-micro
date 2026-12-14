@@ -25,6 +25,7 @@ import { buildTranslationSourceLayers, type PreMergeLocaleInfo, preMergeLocales 
 import {
   domainPayloadFilter,
   embeddedPayloadIgnore,
+  embeddedPayloadSkippedDirs,
   getStaticPayloadWarning,
   getTranslationPayloadMisconfigurationWarnings,
   getTranslationPayloadSizeWarning,
@@ -918,7 +919,12 @@ declare module '#i18n-internal/payload-source' {
 
       // here, not in `nitro:init`: `build:before` has written the tree by now
       if (isProd && !isSSG && shouldRegisterNitroServerAssets(translationPayloads, readsPublicDir)) {
-        const sizeWarning = getEmbeddedPayloadSizeWarning(nitro.options.preset, publicAssetsDir, translationPayloads.mode)
+        const sizeWarning = getEmbeddedPayloadSizeWarning(
+          nitro.options.preset,
+          publicAssetsDir,
+          translationPayloads.mode,
+          embeddedPayloadSkippedDirs(translationPayloads, !!options.disablePageLocales),
+        )
         if (sizeWarning) logger.warn(sizeWarning)
       }
 

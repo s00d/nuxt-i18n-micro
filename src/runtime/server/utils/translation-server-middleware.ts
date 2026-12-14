@@ -1,4 +1,4 @@
-import { BaseI18n, interpolate, localeIsoMap, resolveTranslation, translationCacheKey } from '@i18n-micro/core'
+import { BaseI18n, interpolate, localeIsoMap, resolveTranslation, textOf, translationCacheKey } from '@i18n-micro/core'
 import type { ResolvedI18nConfig, TranslateParams, Translations } from '@i18n-micro/types'
 import type { H3Event } from 'h3'
 import { plural } from '#i18n-internal/plural'
@@ -73,7 +73,8 @@ export const useTranslationServerMiddleware = async (event: H3Event, defaultLoca
 
     if (value === null) return defaultValue && params ? interpolate(defaultValue, params) : defaultValue || key
 
-    const str = typeof value === 'string' ? value : String(value)
+    // textOf, not String: a subtree with an own `toString` key would throw (a 500)
+    const str = typeof value === 'string' ? value : textOf(value)!
     return params ? interpolate(str, params) : str
   }
 

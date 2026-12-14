@@ -3,7 +3,7 @@
 ## Client $fetch: a page (root answers {"hello":"Root"})
 
 - valid → {"hello":"Hallo"}
-- keys constructor and __proto__ → {"hello":"Hallo"} warned=2
+- keys constructor and __proto__ → {"hello":"Hallo","constructor":{"prototype":{"a":"b"}},"__proto__":{"polluted":"yes"}}
 - empty body → threw(TypeError: [i18n] Empty translation payload: de:index)
 - whitespace body → {"hello":"Root"}
 - {} → threw(TypeError: [i18n] Empty translation payload: de:index)
@@ -23,7 +23,7 @@
 ## Client $fetch: the root
 
 - valid → {"hello":"Hallo"}
-- keys constructor and __proto__ → {"hello":"Hallo"} warned=2
+- keys constructor and __proto__ → {"hello":"Hallo","constructor":{"prototype":{"a":"b"}},"__proto__":{"polluted":"yes"}}
 - empty body → threw(TypeError: [i18n] Empty translation payload: de:__root)
 - whitespace body → threw(TypeError: [i18n] Invalid translation payload: de:__root)
 - {} → threw(TypeError: [i18n] Empty translation payload: de:__root)
@@ -43,7 +43,7 @@
 ## Server host fetch
 
 - valid → {"hello":"Hallo"}
-- keys constructor and __proto__ → {"hello":"Hallo"} warned=2
+- keys constructor and __proto__ → {"hello":"Hallo","constructor":{"prototype":{"a":"b"}},"__proto__":{"polluted":"yes"}}
 - empty body → {}
 - whitespace body → threw(TypeError: [i18n] Invalid translation payload: /_locales/index/de/data.)
 - {} → {}
@@ -63,8 +63,8 @@
 ## Assets: production driver
 
 - valid → {"hello":"Hallo"}
-- keys constructor and __proto__ → {"hello":"Hallo"} warned=2
-- empty body → {"default":""}
+- keys constructor and __proto__ → {"hello":"Hallo","constructor":{"prototype":{"a":"b"}},"__proto__":{"polluted":"yes"}}
+- empty body → threw(SyntaxError: "[object Object]" is not valid JSON)
 - whitespace body → threw(SyntaxError: Unexpected end of JSON input)
 - {} → {}
 - marked empty → {"__i18n_empty":1}
@@ -72,7 +72,7 @@
 - HTML shell (json type) → threw(SyntaxError: Unexpected token '<', "<!doctype "... is not valid JSON)
 - invalid JSON → threw(SyntaxError: Unexpected end of JSON input)
 - primitive 42 → {}
-- primitive "x" → threw(SyntaxError: Unexpected token 'x', "x" is not valid JSON)
+- primitive "x" → threw(SyntaxError: [i18n] Not a dictionary: de.json)
 - null → null
 - array → ["x"]
 - BOM + {} → threw(SyntaxError: Unexpected token '﻿', "﻿{"hello":"Hallo"}" is not valid JSON)
@@ -80,7 +80,7 @@
 ## Assets: dev fs driver
 
 - valid → {"hello":"Hallo"}
-- keys constructor and __proto__ → {"hello":"Hallo"} warned=2
+- keys constructor and __proto__ → {"hello":"Hallo","constructor":{"prototype":{"a":"b"}},"__proto__":{"polluted":"yes"}}
 - empty body → threw(SyntaxError: Unexpected end of JSON input)
 - whitespace body → threw(SyntaxError: Unexpected end of JSON input)
 - {} → {}
@@ -89,7 +89,7 @@
 - HTML shell (json type) → threw(SyntaxError: Unexpected token '<', "<!doctype "... is not valid JSON)
 - invalid JSON → threw(SyntaxError: Unexpected end of JSON input)
 - primitive 42 → {}
-- primitive "x" → threw(SyntaxError: Unexpected token 'x', "x" is not valid JSON)
+- primitive "x" → threw(SyntaxError: [i18n] Not a dictionary: de.json)
 - null → null
 - array → ["x"]
 - BOM + {} → threw(SyntaxError: Unexpected token '﻿', "﻿{"hello":"Hallo"}" is not valid JSON)

@@ -156,6 +156,16 @@ test('every body through every parse, one line each', async () => {
   await expect(lines.join('\n')).toMatchFileSnapshot('./__golden__/payload-parse.md')
 })
 
+test('a key named __proto__ or constructor is a key like any other: kept, with no warning', async () => {
+  const body = { text: PROTO, type: JSON_TYPE }
+  const kept = JSON.stringify(JSON.parse(PROTO))
+  expect(kept).toContain('"__proto__"')
+  expect(await client('index', 200, body)).toBe(kept)
+  expect(await host(200, body)).toBe(kept)
+  expect(await asset(prodStorage, body)).toBe(kept)
+  expect(await asset(fsStorage, body)).toBe(kept)
+})
+
 test('a parsed __proto__ or constructor key never reaches a prototype', async () => {
   flags.__i18nSide = 'client'
   vi.stubGlobal('$fetch', ofetchServing('index', 200, { text: PROTO, type: JSON_TYPE }))

@@ -1335,6 +1335,16 @@ function fetchTranslationPayloadFromHost(
 
 **See** [`TranslationPayloadHostConfig`](#translationpayloadhostconfig) · [`TranslationPayloadFetcher`](#translationpayloadfetcher) · [`Translations`](/api/packages/types#translations)
 
+#### `parsePayloadBody`
+
+A dictionary body for `$fetch`: plain `JSON.parse`, not ofetch's default destr, which is slower on a large file and drops
+a key named `__proto__` (core reads own keys only, so the key is harmless). A body that is not JSON comes back as its
+text, as from destr: an empty body or an HTML shell keeps its meaning to the caller, and a 404's body never throws.
+
+```ts
+function parsePayloadBody(text: string): unknown
+```
+
 ### Types
 
 #### `TranslationPayloadFetcher`
@@ -1345,6 +1355,8 @@ type TranslationPayloadFetcher = <T>(path: string, options: {
   params?: Record<string, string | number>;
   cache?: RequestCache;
   timeout?: number;
+  keepalive?: boolean;
+  parseResponse?: (text: string) => unknown;
 }) => Promise<T>
 ```
 

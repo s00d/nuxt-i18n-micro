@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 
 const assets = vi.hoisted(() => ({ values: new Map<string, unknown>(), getItem: vi.fn() }))
-vi.mock('nitropack/runtime', () => ({ useStorage: () => ({ getItem: assets.getItem }) }))
+vi.mock('nitropack/runtime', () => ({ useStorage: () => ({ getItemRaw: assets.getItem }) }))
 
 const { readPayload } = await import('../../src/runtime/server/payload-source.assets')
 
@@ -14,7 +14,8 @@ test('a missing asset is no file, told apart from an existing empty one', async 
   expect(await readPayload('__root/en/data.json')).toBeNull()
   assets.values.set('assets:i18n:__root:en:data.json', '{}')
   expect(await readPayload('__root/en/data.json')).toEqual({})
-  assets.values.set('assets:i18n:__root:en:data.json', {})
+  // the dev fs driver reads a Buffer
+  assets.values.set('assets:i18n:__root:en:data.json', Buffer.from('{}'))
   expect(await readPayload('__root/en/data.json')).toEqual({})
 })
 

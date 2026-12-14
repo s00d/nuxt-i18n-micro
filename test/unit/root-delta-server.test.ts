@@ -2,7 +2,7 @@
 import { createEvent, type H3Event } from 'h3'
 import { IncomingMessage, ServerResponse } from 'node:http'
 import { Socket } from 'node:net'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 const MARK = '__i18n_root'
 const state = vi.hoisted(() => ({
@@ -210,4 +210,56 @@ test('the route over this loader: no root is a 404, a delta without it is never 
   const whole = await get('about')
   expect(whole.data).toEqual({ nav: 'root', nested: { a: 1, b: 3 }, title: 'About' })
   expect(whole.cacheControl).toContain('immutable')
+})
+
+describe('a real empty dictionary (#326)', () => {
+  const EMPTY = '__i18n_empty'
+  const host = (hosted: Record<string, unknown>) => {
+    vi.stubGlobal('$fetch', async (path: string) => {
+      const page = path.split('/')[2]!
+      if (!(page in hosted)) throw Object.assign(new Error('404'), { status: 404 })
+      return structuredClone(hosted[page])
+    })
+    vi.stubEnv('NUXT_I18N_APP_BASE_SERVER_HOST', 'https://host.test')
+  }
+
+  test.for([false, true])('a marked build file is an empty dictionary, the marker in no entry, disablePageLocales %s', async (disablePageLocales) => {
+    state.config.disablePageLocales = disablePageLocales
+    state.files = { [ROOT]: { [EMPTY]: 1 }, 'index/en/data.json': { [EMPTY]: 1 }, 'about/en/data.json': { [EMPTY]: 1 } }
+    const load = await instance()
+    for (const page of ['__root', 'index', 'about', 'no-such-page']) {
+      const entry = await load('en', page)
+      expect([page, entry.data, entry.json]).toEqual([page, {}, '{}'])
+    }
+  })
+
+  test('a host: a marked empty answer is an empty dictionary, an unmarked one a failed read, kept nowhere', async () => {
+    host({ __root: {}, index: { [EMPTY]: 1 } })
+    const load = await instance()
+    expect((await load('en', 'index')).data).toEqual({})
+    await expect(load('en', '__root')).rejects.toThrow('[i18n] Empty translation payload')
+    await expect(load('en', '__root')).rejects.toThrow('[i18n] Empty translation payload')
+  })
+
+  test('the route answers a real empty dictionary with the marker, and a dictionary as it is', async () => {
+    state.config = { ...state.config, dateBuild: 'hash', httpCacheDuration: 31536000 }
+    // an empty root of an older build, unmarked: still this build's own empty dictionary on the server
+    state.files = { [ROOT]: {}, 'about/en/data.json': { title: 'About' } }
+    vi.resetModules()
+    const route = (await import('../../src/runtime/server/routes/i18n')).default as (e: H3Event) => Promise<string>
+    const get = (page: string) => {
+      const req = new IncomingMessage(new Socket())
+      req.url = `/_locales/${page}/en/data.json?v=hash`
+      req.method = 'GET'
+      req.headers.host = 'localhost'
+      const e = createEvent(req, new ServerResponse(req))
+      e.context.params = { page, locale: 'en' }
+      e.context.matchedRoute = { path: '' } as never
+      return route(e)
+    }
+    expect(await get('__root')).toBe(`{"${EMPTY}":1}`)
+    // a page with no file shows that root
+    expect(await get('index')).toBe(`{"${EMPTY}":1}`)
+    expect(await get('about')).toBe('{"title":"About"}')
+  })
 })

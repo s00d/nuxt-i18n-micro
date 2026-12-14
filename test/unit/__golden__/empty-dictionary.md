@@ -8,6 +8,10 @@
 - de answers 200 {} for both files (#326) → applied=true shown=de:hello asked=[de/index] cache{page={} root=-} warned=0 | again applied=true asked=[] | next tab shown=de:hello asked=[]
 - a locale with no messages, pre-merged build: root {}, page {} (legitimate, same answer as #326 today) → applied=true shown=de:hello asked=[de/index] cache{page={} root=-} warned=0 | again applied=true asked=[] | next tab shown=de:hello asked=[]
 - a locale with no messages, rootDelta build: root {}, page mark only (legitimate) → applied=true shown=de:hello asked=[de/index,de/__root] cache{page={} root={}} warned=0 | again applied=true asked=[] | next tab shown=de:hello asked=[]
+- a locale with no messages, marked: root and page the empty marker → applied=true shown=de:hello asked=[de/index] cache{page={"__i18n_empty":1} root=-} warned=0 | again applied=true asked=[] | next tab shown=de:hello asked=[]
+- a locale with no messages, rootDelta: root and page the root mark only → applied=true shown=de:hello asked=[de/index,de/__root] cache{page={} root={}} warned=0 | again applied=true asked=[] | next tab shown=de:hello asked=[]
+- root the empty marker, page 404 → applied=true shown=de:hello asked=[de/index,de/__root] cache{page=- root={"__i18n_empty":1}} warned=0 | again applied=true asked=[] | next tab shown=de:hello asked=[de/index]
+- root fine, page the empty marker → applied=true shown=de:hello asked=[de/index] cache{page={"__i18n_empty":1} root=-} warned=0 | again applied=true asked=[] | next tab shown=de:hello asked=[]
 - root fine, page 200 {} → applied=true shown=de:hello asked=[de/index] cache{page={} root=-} warned=0 | again applied=true asked=[] | next tab shown=de:hello asked=[]
 - root fine, page 200 null → applied=true shown=de:Hallo asked=[de/index,de/__root] cache{page=- root={"hello":"Hallo"}} warned=0 | again applied=true asked=[] | next tab shown=de:Hallo asked=[de/index]
 - root fine, page 503 → applied=false shown=en:Hello asked=[de/index] cache{page=- root=-} warned=1 | again applied=false asked=[de/index] | next tab shown=de:Hallo asked=[de/index,de/__root]
@@ -28,6 +32,10 @@
 - de answers 200 {} for both files (#326) → applied=true shown=de:hello asked=[de/__root,de/index] cache{page={} root={}} warned=0 | again applied=true asked=[] | next tab shown=de:hello asked=[]
 - a locale with no messages, pre-merged build: root {}, page {} (legitimate, same answer as #326 today) → applied=true shown=de:hello asked=[de/__root,de/index] cache{page={} root={}} warned=0 | again applied=true asked=[] | next tab shown=de:hello asked=[]
 - a locale with no messages, rootDelta build: root {}, page mark only (legitimate) → applied=true shown=de:hello asked=[de/__root,de/index] cache{page={} root={}} warned=0 | again applied=true asked=[] | next tab shown=de:hello asked=[]
+- a locale with no messages, marked: root and page the empty marker → applied=true shown=de:hello asked=[de/__root,de/index] cache{page={"__i18n_empty":1} root={"__i18n_empty":1}} warned=0 | again applied=true asked=[] | next tab shown=de:hello asked=[]
+- a locale with no messages, rootDelta: root and page the root mark only → applied=true shown=de:hello asked=[de/__root,de/index] cache{page={} root={}} warned=0 | again applied=true asked=[] | next tab shown=de:hello asked=[]
+- root the empty marker, page 404 → applied=true shown=de:hello asked=[de/__root,de/index] cache{page=- root={"__i18n_empty":1}} warned=0 | again applied=true asked=[] | next tab shown=de:hello asked=[de/index]
+- root fine, page the empty marker → applied=true shown=de:hello asked=[de/__root,de/index] cache{page={"__i18n_empty":1} root={"hello":"Hallo"}} warned=0 | again applied=true asked=[] | next tab shown=de:hello asked=[]
 - root fine, page 200 {} → applied=true shown=de:hello asked=[de/__root,de/index] cache{page={} root={"hello":"Hallo"}} warned=0 | again applied=true asked=[] | next tab shown=de:hello asked=[]
 - root fine, page 200 null → applied=true shown=de:Hallo asked=[de/__root,de/index] cache{page=- root={"hello":"Hallo"}} warned=0 | again applied=true asked=[] | next tab shown=de:Hallo asked=[de/index]
 - root fine, page 503 → applied=false shown=en:Hello asked=[de/__root,de/index] cache{page=- root={"hello":"Hallo"}} warned=1 | again applied=false asked=[de/index] | next tab shown=de:Hallo asked=[de/index]
@@ -48,6 +56,10 @@
 - de answers 200 {} for both files (#326) → applied=true shown=de:hello asked=[de/index] standIn=false cache{page={} root=-} warned=0 | next tab shown=de:hello asked=[]
 - a locale with no messages, pre-merged build: root {}, page {} (legitimate, same answer as #326 today) → applied=true shown=de:hello asked=[de/index] standIn=false cache{page={} root=-} warned=0 | next tab shown=de:hello asked=[]
 - a locale with no messages, rootDelta build: root {}, page mark only (legitimate) → applied=true shown=de:hello asked=[de/index,de/__root] standIn=false cache{page={} root={}} warned=0 | next tab shown=de:hello asked=[]
+- a locale with no messages, marked: root and page the empty marker → applied=true shown=de:hello asked=[de/index] standIn=false cache{page={"__i18n_empty":1} root=-} warned=0 | next tab shown=de:hello asked=[]
+- a locale with no messages, rootDelta: root and page the root mark only → applied=true shown=de:hello asked=[de/index,de/__root] standIn=false cache{page={} root={}} warned=0 | next tab shown=de:hello asked=[]
+- root the empty marker, page 404 → applied=true shown=de:hello asked=[de/index,de/__root] standIn=false cache{page=- root={"__i18n_empty":1}} warned=0 | next tab shown=de:hello asked=[de/index]
+- root fine, page the empty marker → applied=true shown=de:hello asked=[de/index] standIn=false cache{page={"__i18n_empty":1} root=-} warned=0 | next tab shown=de:hello asked=[]
 - root fine, page 200 {} → applied=true shown=de:hello asked=[de/index] standIn=false cache{page={} root=-} warned=0 | next tab shown=de:hello asked=[]
 - root fine, page 200 null → applied=true shown=de:Hallo asked=[de/index,de/__root] standIn=false cache{page=- root={"hello":"Hallo"}} warned=0 | next tab shown=de:Hallo asked=[de/index]
 - root fine, page 503 → applied=true shown=de:Hallo asked=[de/index,de/__root] standIn=true cache{page=- root={"hello":"Hallo"}} warned=1 | next tab shown=de:Hallo asked=[de/index]
@@ -68,6 +80,10 @@
 - de answers 200 {} for both files (#326) → applied=true shown=de:hello asked=[de/__root,de/index] standIn=false cache{page={} root={}} warned=0 | next tab shown=de:hello asked=[]
 - a locale with no messages, pre-merged build: root {}, page {} (legitimate, same answer as #326 today) → applied=true shown=de:hello asked=[de/__root,de/index] standIn=false cache{page={} root={}} warned=0 | next tab shown=de:hello asked=[]
 - a locale with no messages, rootDelta build: root {}, page mark only (legitimate) → applied=true shown=de:hello asked=[de/__root,de/index] standIn=false cache{page={} root={}} warned=0 | next tab shown=de:hello asked=[]
+- a locale with no messages, marked: root and page the empty marker → applied=true shown=de:hello asked=[de/__root,de/index] standIn=false cache{page={"__i18n_empty":1} root={"__i18n_empty":1}} warned=0 | next tab shown=de:hello asked=[]
+- a locale with no messages, rootDelta: root and page the root mark only → applied=true shown=de:hello asked=[de/__root,de/index] standIn=false cache{page={} root={}} warned=0 | next tab shown=de:hello asked=[]
+- root the empty marker, page 404 → applied=true shown=de:hello asked=[de/__root,de/index] standIn=false cache{page=- root={"__i18n_empty":1}} warned=0 | next tab shown=de:hello asked=[de/index]
+- root fine, page the empty marker → applied=true shown=de:hello asked=[de/__root,de/index] standIn=false cache{page={"__i18n_empty":1} root={"hello":"Hallo"}} warned=0 | next tab shown=de:hello asked=[]
 - root fine, page 200 {} → applied=true shown=de:hello asked=[de/__root,de/index] standIn=false cache{page={} root={"hello":"Hallo"}} warned=0 | next tab shown=de:hello asked=[]
 - root fine, page 200 null → applied=true shown=de:Hallo asked=[de/__root,de/index] standIn=false cache{page=- root={"hello":"Hallo"}} warned=0 | next tab shown=de:Hallo asked=[de/index]
 - root fine, page 503 → applied=true shown=de:Hallo asked=[de/__root,de/index] standIn=true cache{page=- root={"hello":"Hallo"}} warned=1 | next tab shown=de:Hallo asked=[de/index]
@@ -88,6 +104,10 @@
 - de answers 200 {} for both files (#326) → applied=true shown=de:hello asked=[de/index] standIn=false cache{page=- root=-} warned=0
 - a locale with no messages, pre-merged build: root {}, page {} (legitimate, same answer as #326 today) → applied=true shown=de:hello asked=[de/index] standIn=false cache{page=- root=-} warned=0
 - a locale with no messages, rootDelta build: root {}, page mark only (legitimate) → applied=true shown=de:hello asked=[de/index,de/__root] standIn=false cache{page=- root=-} warned=0
+- a locale with no messages, marked: root and page the empty marker → applied=true shown=de:hello asked=[de/index] standIn=false cache{page=- root=-} warned=0
+- a locale with no messages, rootDelta: root and page the root mark only → applied=true shown=de:hello asked=[de/index,de/__root] standIn=false cache{page=- root=-} warned=0
+- root the empty marker, page 404 → applied=true shown=de:hello asked=[de/index,de/__root] standIn=false cache{page=- root=-} warned=0
+- root fine, page the empty marker → applied=true shown=de:hello asked=[de/index] standIn=false cache{page=- root=-} warned=0
 - root fine, page 200 {} → applied=true shown=de:hello asked=[de/index] standIn=false cache{page=- root=-} warned=0
 - root fine, page 200 null → applied=true shown=de:Hallo asked=[de/index,de/__root] standIn=false cache{page=- root=-} warned=0
 - root fine, page 503 → applied=true shown=de:Hallo asked=[de/index,de/__root] standIn=true cache{page=- root=-} warned=1
@@ -108,6 +128,10 @@
 - de answers 200 {} for both files (#326) → applied=true shown=de:hello asked=[de/index] standIn=false cache{page=- root=-} warned=0
 - a locale with no messages, pre-merged build: root {}, page {} (legitimate, same answer as #326 today) → applied=true shown=de:hello asked=[de/index] standIn=false cache{page=- root=-} warned=0
 - a locale with no messages, rootDelta build: root {}, page mark only (legitimate) → applied=true shown=de:hello asked=[de/index,de/__root] standIn=false cache{page=- root=-} warned=0
+- a locale with no messages, marked: root and page the empty marker → applied=true shown=de:hello asked=[de/index] standIn=false cache{page=- root=-} warned=0
+- a locale with no messages, rootDelta: root and page the root mark only → applied=true shown=de:hello asked=[de/index,de/__root] standIn=false cache{page=- root=-} warned=0
+- root the empty marker, page 404 → applied=true shown=de:hello asked=[de/index,de/__root] standIn=false cache{page=- root=-} warned=0
+- root fine, page the empty marker → applied=true shown=de:hello asked=[de/index] standIn=false cache{page=- root=-} warned=0
 - root fine, page 200 {} → applied=true shown=de:hello asked=[de/index] standIn=false cache{page=- root=-} warned=0
 - root fine, page 200 null → applied=true shown=de:Hallo asked=[de/index,de/__root] standIn=false cache{page=- root=-} warned=0
 - root fine, page 503 → applied=threw([i18n] Translation load failed: de index) shown=-:hello asked=[de/index] standIn=false cache{page=- root=-} warned=1
@@ -127,6 +151,7 @@
 - host has no files (404) → refresh shown=de:Hallo asked=[] | reload shown=de:hello asked=[de/index,de/__root] cache{page=- root=-} warned=0
 - host answers 200 {} for both files → refresh shown=de:Hallo asked=[] | reload shown=de:hello asked=[de/index] cache{page={} root=-} warned=0
 - host: root fine, page 200 {} → refresh shown=de:Hallo asked=[] | reload shown=de:hello asked=[de/index] cache{page={} root=-} warned=0
+- host answers the empty marker for both files → refresh shown=de:Hallo asked=[] | reload shown=de:hello asked=[de/index] cache{page={"__i18n_empty":1} root=-} warned=0
 
 ## Client: the host recovers after a bad answer to the switch (pre-merged)
 

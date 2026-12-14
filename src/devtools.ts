@@ -52,6 +52,24 @@ function useLiveClientDevServer(): boolean {
   return process.env.I18N_DEVTOOLS_CLIENT_DEV === '1' || process.env.I18N_DEVTOOLS_CLIENT_DEV === 'true'
 }
 
+/**
+ * An own `__proto__` key anywhere in the tree. The RPC's structured clone makes it the editor object's prototype, so
+ * the content a save sends back no longer holds it (the CLI refuses such a file for the same reason).
+ */
+function hasProtoKey(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false
+  return Object.hasOwn(value, '__proto__') || Object.values(value).some(hasProtoKey)
+}
+
+/** A file being edited may not parse: then it holds no key to lose. */
+function readJson(file: string): unknown {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf-8'))
+  } catch {
+    return null
+  }
+}
+
 export interface ServerFunctions {
   getConfigs: () => Promise<ModuleOptions>
   getLocalesAndTranslations: () => Promise<Record<string, string>>
@@ -147,6 +165,7 @@ export function setupDevToolsUI(options: ModuleOptions, rootDirs: string[]) {
           .map((dir) => resolveTranslationFile(dir, relativeFile))
           .find((candidate) => candidate !== null)
         if (!target) throw new Error(`File not found in the translation directories: ${file}`)
+        if (hasProtoKey(readJson(target))) throw new Error(`A key called __proto__ in ${file} would be lost on a save: edit this file by hand.`)
         fs.writeFileSync(target, JSON.stringify(content, null, 2), 'utf-8')
       },
       async getConfigs() {

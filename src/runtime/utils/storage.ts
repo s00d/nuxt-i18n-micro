@@ -187,7 +187,8 @@ class TranslationStorage {
       if (import.meta.server && import.meta.prerender) throw new Error('[i18n] The host has no dictionary for this page')
       return NO_ROOT
     }
-    if (data === null) return this.load(locale, PREMERGED_ROOT_PAGE, options)
+    // the root started with the page is the one to wait for: loading it again would fetch it a second time, after the 404
+    if (data === null) return root ?? this.load(locale, PREMERGED_ROOT_PAGE, options)
 
     // a delta with no root under it is not a dictionary: a deploy in progress, the next load reads again
     if (!direct && !layers?.partial) this.cc.set(translationCacheKey(locale, routeName), this.shared(data))

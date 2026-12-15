@@ -321,6 +321,24 @@ describe('a browser', () => {
     )
   })
 
+  test('a page with no file waits for the root it started with: one root request, not a second after the 404', async () => {
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const calls = host({ __root: { nav: 'root', [mark]: 'r' } }, { __root: gate })
+    const load = translationStorage.load('de', 'missing', options)
+    // the 404 lands while the root is still on its way
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    release()
+    expect(await load).toEqual({ nav: 'root' })
+    expect(calls.map((call) => call.path)).toEqual(['/_locales/__root/de/data.json', '/_locales/missing/de/data.json'])
+  })
+
+  test('without rootDelta a page with no file still loads the root, after the 404', async () => {
+    const calls = host({ __root: { nav: 'root' } })
+    expect(await translationStorage.load('de', 'missing', { ...options, rootDelta: false })).toEqual({ nav: 'root' })
+    expect(calls.map((call) => call.path)).toEqual(['/_locales/missing/de/data.json', '/_locales/__root/de/data.json'])
+  })
+
   test('the mark never reaches a dictionary', async () => {
     host({ __root: { nav: 'root', [mark]: 'r' }, about: { [mark]: 'r' } })
     const data = await translationStorage.load('de', 'about', options)

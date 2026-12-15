@@ -1,6 +1,26 @@
 # Changelog
 
 
+## v4.1.6
+
+[compare changes](https://github.com/s00d/nuxt-i18n-micro/compare/v4.1.5...v4.1.6)
+
+### 🩹 Fixes
+
+- A page with no file reuses the root load it started ([70a151dd](https://github.com/s00d/nuxt-i18n-micro/commit/70a151dd))
+
+### 📖 Documentation
+
+- Move the donation link to DALink ([051760eb](https://github.com/s00d/nuxt-i18n-micro/commit/051760eb))
+
+### ✅ Tests
+
+- The empty-dictionary golden asks for the root once after a 404 ([ccb7c55b](https://github.com/s00d/nuxt-i18n-micro/commit/ccb7c55b))
+
+### ❤️ Contributors
+
+- Pavel Kuzmin ([@s00d](https://github.com/s00d))
+
 ## v4.1.5
 
 [compare changes](https://github.com/s00d/nuxt-i18n-micro/compare/v4.1.4...v4.1.5)

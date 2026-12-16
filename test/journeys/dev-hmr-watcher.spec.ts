@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, describe, expect, test } from '../helpers/guarded-test.ts'
 import { gotoSettled, resetHmr, type PayloadValue } from '../helpers/journeys-d'
@@ -40,6 +40,18 @@ function runLogged(command: string, cwd: string): Promise<void> {
       resolve()
     })
   })
+}
+
+// the dev server's Nitro build events (fixture nuxt.config, I18N_DEV_EVENTS_LOG in test/recipes.ts)
+const devEventsFile = `${translationWatcherTmpRoots.watcher}-dev-events.log`
+const devEvents = () => (existsSync(devEventsFile) ? readFileSync(devEventsFile, 'utf-8') : '(no dev events file)')
+let devEventsShown = 0
+/** Log the dev events written since the last call. */
+const logDevEvents = () => {
+  const text = devEvents()
+  const fresh = text.slice(devEventsShown)
+  devEventsShown = text.length
+  for (const line of fresh.split('\n')) if (line.trim()) log(`[dev] ${line}`)
 }
 
 const PRISTINE: PayloadValue[] = [
@@ -163,6 +175,7 @@ describe('J10 dev HMR: translation watcher (premerged)', { timeout: 240_000 }, (
 
   test('nuxi typecheck / prepare in the same folder keeps the dev server working', async ({ page, goto, baseURL }) => {
     log('test start: resetHmr')
+    logDevEvents()
     await resetHmr(files, baseURL!, PRISTINE)
     log('resetHmr done')
     const probe = new URL('api/prepare-probe', baseURL!.endsWith('/') ? baseURL! : `${baseURL}/`)
@@ -172,15 +185,20 @@ describe('J10 dev HMR: translation watcher (premerged)', { timeout: 240_000 }, (
       pollUntil(
         async () => {
           log(`poll ${probe.href} (want "${body}")`)
-          const response = await fetch(probe, { redirect: 'manual' }).catch((error: Error) => {
+          // bounded: a request the dev server holds must not outlive the poll deadline
+          const response = await fetch(probe, { redirect: 'manual', signal: AbortSignal.timeout(10_000) }).catch((error: Error) => {
             log(`poll fetch error: ${error.message}`)
             return null
           })
           answer = `${response?.status ?? 0} ${await response?.text().catch(() => '')}`.slice(0, 300)
           log(`poll answer: ${answer.slice(0, 120)}`)
+          logDevEvents()
           return answer === `200 ${body}` || (!!response && response.status >= 500 && response.status !== 503)
         },
-        { timeoutMs: 60_000, message: () => `no Nitro rebuild: /api/prepare-probe answers ${answer}` },
+        {
+          timeoutMs: 60_000,
+          message: () => `no Nitro rebuild: /api/prepare-probe answers ${answer}\n--- dev server Nitro events ---\n${devEvents().slice(-4000)}`,
+        },
       )
     log('waitForRebuild("probe")')
     await waitForRebuild('probe')
@@ -194,6 +212,7 @@ describe('J10 dev HMR: translation watcher (premerged)', { timeout: 240_000 }, (
     log(`mtime before typecheck: ${written}`)
     await runLogged('npx nuxi typecheck', translationWatcherTmpRoots.watcher)
     log(`mtime after typecheck: ${statSync(configFile).mtimeMs} (before ${written})`)
+    logDevEvents()
     expect(statSync(configFile).mtimeMs).toBeGreaterThan(written)
 
     // step 2: an edit of a server route makes Nitro rebuild and re-import .nuxt/i18n.config.mjs. Every

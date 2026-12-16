@@ -213,6 +213,8 @@ export const recipes = defineRecipes(
       id: 'translation-watcher-tmp',
       root: translationWatcherTmpRoots.watcher,
       run: 'dev',
+      // TEMP diagnostics: the fixture appends the dev server's Nitro build events here (dev-hmr-watcher.spec.ts prints it)
+      env: { I18N_DEV_EVENTS_LOG: `${translationWatcherTmpRoots.watcher}-dev-events.log` },
       hashInputs: [translationWatcherTmpRoots.watcher, moduleSrc],
     }),
     'translation-watcher-source-tmp': nuxt({

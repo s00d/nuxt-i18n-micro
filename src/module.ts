@@ -222,7 +222,6 @@ function registerI18nTemplates(
   fullConfig: ReturnType<typeof buildFullConfig>,
   privateConfig: ReturnType<typeof buildPrivateConfig>,
   disabledLocales: Locale[],
-  dev: boolean,
   serverPathFallback: boolean,
 ) {
   const pluralTemplate = addTemplate({
@@ -280,7 +279,7 @@ export function createI18nStrategy(router, config = __fullConfig) {
   const configTemplate = addTemplate({
     filename: 'i18n.config.mjs',
     write: true,
-    getContents: () => buildPrivateConfigSource(privateConfig, dev),
+    getContents: () => buildPrivateConfigSource(privateConfig),
   })
 
   return {
@@ -563,7 +562,6 @@ export default defineNuxtModule<ModuleOptions>({
       fullConfig,
       privateConfig,
       routeGenerator.disabledLocales,
-      nuxt.options.dev,
       (nuxt.options.experimental as { serverPathFallback?: boolean }).serverPathFallback === true && !nuxt.options.router?.options?.hashMode,
     )
 
@@ -810,10 +808,11 @@ declare module '#i18n-internal/payload-source' {
       nitroConfig.alias['#i18n-internal/strategy'] = strategyTemplate.dst
       nitroConfig.alias['#i18n-internal/config'] = configTemplate.dst
       // Nuxt inlines its build dir into the server bundle for a build only: in dev Node would load these
-      // two as they are, and their absolute imports are no valid Node specifier on Windows (`D:/...`).
-      // Bundled, Nitro resolves those imports and writes its own externals as file URLs.
+      // as they are. The plural and strategy imports are absolute, no valid Node specifier on Windows
+      // (`D:/...`); bundled, Nitro resolves them and writes its own externals as file URLs. The config
+      // guards its paths with `import.meta.dev`, a constant only in a bundle (undefined when Node loads it).
       nitroConfig.externals = nitroConfig.externals || {}
-      nitroConfig.externals.inline = [...(nitroConfig.externals.inline || []), pluralTemplate.dst, strategyTemplate.dst]
+      nitroConfig.externals.inline = [...(nitroConfig.externals.inline || []), pluralTemplate.dst, strategyTemplate.dst, configTemplate.dst]
 
       // Read public/ via fs (no Rollup raw:). Also what dev and the prerenderer use: it is rebuilt
       // from this config. `nitro:init` switches the deployed server once the preset is resolved.

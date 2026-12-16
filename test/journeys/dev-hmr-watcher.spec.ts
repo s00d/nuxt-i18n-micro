@@ -1,9 +1,10 @@
+import { spawn } from 'node:child_process'
 import { readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, describe, expect, test } from '../helpers/guarded-test.ts'
 import { gotoSettled, resetHmr, type PayloadValue } from '../helpers/journeys-d'
 import { pollUntil } from '../helpers/sequential'
-import { runCommand } from '../helpers/subprocess'
+import { productionEnv } from '../helpers/subprocess'
 import { createTranslationWatcherFiles, waitForTranslationHtmlValue, waitForTranslationPayloadValue } from '../helpers/translation-watcher-hmr'
 import { translationWatcherTmpRoots } from '../recipes.ts'
 
@@ -12,6 +13,34 @@ const files = createTranslationWatcherFiles(translationWatcherTmpRoots.watcher)
 // a server route the last test edits, so Nitro rebuilds and re-imports the templates `nuxi typecheck` rewrote
 const probeFile = join(translationWatcherTmpRoots.watcher, 'server/api/prepare-probe.get.ts')
 const probeSource = readFileSync(probeFile, 'utf-8')
+
+// TEMP diagnostics for the CI hang of the typecheck test: every step, timestamped, on stderr
+const log = (...args: unknown[]) => console.error(`[J10-diag ${new Date().toISOString()}]`, ...args)
+
+/** `npx nuxi typecheck` as runCommand ran it (shell, production env, 300 s), with its output streamed to the log. */
+function runLogged(command: string, cwd: string): Promise<void> {
+  return new Promise((resolve) => {
+    log(`spawn: ${command} (cwd ${cwd})`)
+    const child = spawn(command, { cwd, env: productionEnv(), shell: true })
+    log(`spawned pid ${child.pid}`)
+    const timer = setTimeout(() => {
+      log(`300 s passed, killing pid ${child.pid}`)
+      child.kill('SIGTERM')
+    }, 300_000)
+    const stream = (name: string) => (chunk: Buffer) => {
+      for (const line of chunk.toString().split('\n')) if (line.trim()) log(`[${name}] ${line}`)
+    }
+    child.stdout.on('data', stream('typecheck stdout'))
+    child.stderr.on('data', stream('typecheck stderr'))
+    child.on('error', (error) => log(`spawn error: ${error.message}`))
+    child.on('exit', (code, signal) => log(`exit: code ${code} signal ${signal}`))
+    child.on('close', (code, signal) => {
+      clearTimeout(timer)
+      log(`close: code ${code} signal ${signal}`)
+      resolve()
+    })
+  })
+}
 
 const PRISTINE: PayloadValue[] = [
   ['index', 'en', 'hello', 'Hello EN'],
@@ -133,39 +162,56 @@ describe('J10 dev HMR: translation watcher (premerged)', { timeout: 240_000 }, (
   })
 
   test('nuxi typecheck / prepare in the same folder keeps the dev server working', async ({ page, goto, baseURL }) => {
+    log('test start: resetHmr')
     await resetHmr(files, baseURL!, PRISTINE)
+    log('resetHmr done')
     const probe = new URL('api/prepare-probe', baseURL!.endsWith('/') ? baseURL! : `${baseURL}/`)
     let answer = ''
     // a rebuild is done when the route answers `body`, or when the server fails (503 is Nitro still reloading)
     const waitForRebuild = (body: string) =>
       pollUntil(
         async () => {
-          const response = await fetch(probe, { redirect: 'manual' }).catch(() => null)
+          log(`poll ${probe.href} (want "${body}")`)
+          const response = await fetch(probe, { redirect: 'manual' }).catch((error: Error) => {
+            log(`poll fetch error: ${error.message}`)
+            return null
+          })
           answer = `${response?.status ?? 0} ${await response?.text().catch(() => '')}`.slice(0, 300)
+          log(`poll answer: ${answer.slice(0, 120)}`)
           return answer === `200 ${body}` || (!!response && response.status >= 500 && response.status !== 503)
         },
         { timeoutMs: 60_000, message: () => `no Nitro rebuild: /api/prepare-probe answers ${answer}` },
       )
+    log('waitForRebuild("probe")')
     await waitForRebuild('probe')
+    log('waitForRebuild("probe") done')
 
     // step 1: `nuxi typecheck` writes the templates in place under the running server; so does `nuxi prepare`
     // when a dev server holds the build lock (this harness runs dev with NUXT_IGNORE_LOCK, so prepare would
     // clear .nuxt and the dev server would reload from scratch). Its type check result is not the point here.
     const configFile = join(translationWatcherTmpRoots.watcher, '.nuxt/i18n.config.mjs')
     const written = statSync(configFile).mtimeMs
-    await runCommand('npx', ['nuxi', 'typecheck'], { cwd: translationWatcherTmpRoots.watcher }).catch(() => '')
+    log(`mtime before typecheck: ${written}`)
+    await runLogged('npx nuxi typecheck', translationWatcherTmpRoots.watcher)
+    log(`mtime after typecheck: ${statSync(configFile).mtimeMs} (before ${written})`)
     expect(statSync(configFile).mtimeMs).toBeGreaterThan(written)
 
     // step 2: an edit of a server route makes Nitro rebuild and re-import .nuxt/i18n.config.mjs. Every
     // route answered 500 when that file had lost the build paths: the watcher plugin threw on `rootDirs`.
+    log('edit probe route')
     writeFileSync(probeFile, probeSource.replace("'probe'", "'probe after typecheck'"))
     await waitForRebuild('probe after typecheck')
+    log('waitForRebuild("probe after typecheck") done')
     expect(answer).toBe('200 probe after typecheck')
     await waitForTranslationPayloadValue(baseURL!, 'index', 'en', 'hello', 'Hello EN')
+    log('payload hello = Hello EN')
 
     // step 3: the watcher still runs: an edit reaches the payload and the page
+    log('HMR edit en.json')
     files.patchFile('en.json', (current) => ({ ...current, hello: 'Hello EN after typecheck' }))
     await waitForTranslationPayloadValue(baseURL!, 'index', 'en', 'hello', 'Hello EN after typecheck')
+    log('HMR edit reached the payload; gotoSettled /en')
     await gotoSettled(page, goto, baseURL!, '/en', '#hello', 'Hello EN after typecheck')
+    log('test done')
   })
 })

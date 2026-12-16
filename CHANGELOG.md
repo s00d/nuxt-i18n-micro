@@ -7,15 +7,11 @@
 
 ### 🩹 Fixes
 
-- Nuxi prepare / typecheck no longer break a running dev server ([73ff9a97](https://github.com/s00d/nuxt-i18n-micro/commit/73ff9a97))
+- `nuxi prepare` / `nuxi typecheck` no longer break a running dev server: it kept answering 500 (`Cannot read properties of undefined (reading 'map')`) after they rewrote `.nuxt` ([#333](https://github.com/s00d/nuxt-i18n-micro/pull/333), [73ff9a97](https://github.com/s00d/nuxt-i18n-micro/commit/73ff9a97))
 
 ### ✅ Tests
 
-- The dev server keeps answering after nuxi typecheck rewrites .nuxt ([90467a94](https://github.com/s00d/nuxt-i18n-micro/commit/90467a94))
-- The probe route imports defineEventHandler, as the unit typecheck reads fixtures ([d4cb079f](https://github.com/s00d/nuxt-i18n-micro/commit/d4cb079f))
-- Log every step of the prepare/typecheck dev test ([a538ecdd](https://github.com/s00d/nuxt-i18n-micro/commit/a538ecdd))
-- Log the dev server's Nitro build events and bound each probe request ([2c1ee04e](https://github.com/s00d/nuxt-i18n-micro/commit/2c1ee04e))
-- Probe the dev server only after Nitro finished the rebuild typecheck started ([5702dd35](https://github.com/s00d/nuxt-i18n-micro/commit/5702dd35))
+- The dev server keeps answering after `nuxi typecheck` rewrites `.nuxt` ([90467a94](https://github.com/s00d/nuxt-i18n-micro/commit/90467a94))
 
 ### ❤️ Contributors
 

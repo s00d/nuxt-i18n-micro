@@ -1,6 +1,7 @@
 import { isInternalPath } from '@i18n-micro/utils/app-path'
 import { createI18nConfigResolver } from '@i18n-micro/utils/runtime-config'
 import type { ModuleOptionsExtend } from '@i18n-micro/types'
+import { transformSync } from 'esbuild'
 import { expect, test } from 'vitest'
 import { buildFullConfigSource, buildPrivateConfigSource } from '../../src/config-template'
 
@@ -34,18 +35,38 @@ const privateConfig = {
   debug: false,
 } as never
 
-test('the build paths of the private config sit behind the constant a production bundle drops', () => {
-  const source = buildPrivateConfigSource(privateConfig, false)
-  const [always, guarded] = source.split('if (import.meta.prerender)')
-  expect(always).toContain('"debug":false')
-  expect(always).not.toContain('/build/app')
-  expect(guarded).toContain('"payloadFsDir":"/build/app/.nuxt/i18n-merged"')
-  expect(guarded).toContain('"rootDirs":["/build/app"]')
+// one content for dev and build: `nuxi prepare` / `typecheck` rewrite it under a running dev server
+const privateSource = buildPrivateConfigSource(privateConfig)
+
+/** The template as Nitro bundles it, dev and build alike: `import.meta.*` are constants, dead branches go. */
+const bundle = (dev: boolean, prerender: boolean) =>
+  transformSync(privateSource, {
+    format: 'cjs',
+    minifySyntax: true,
+    define: { 'import.meta.dev': String(dev), 'import.meta.prerender': String(prerender) },
+  }).code
+
+const evaluatePrivate = (code: string) => {
+  const module = { exports: {} as { getI18nPrivateConfig: () => Record<string, unknown> } }
+  new Function('module', 'exports', code)(module, module.exports)
+  return module.exports.getI18nPrivateConfig()
+}
+
+test('a production bundle drops the build paths of the private config', () => {
+  const code = bundle(false, false)
+  expect(code).not.toContain('/build/app')
+  expect(code).not.toContain('rootDirs')
+  expect(code).not.toContain('payloadFsDir')
+  expect(evaluatePrivate(code)).toEqual({ debug: false })
 })
 
-test('a dev server has its paths whatever the bundler does with import.meta', () => {
-  const source = buildPrivateConfigSource(privateConfig, true)
-  expect(source).not.toContain('import.meta')
-  expect(source).toContain('"payloadFsDir":"/build/app/.nuxt/i18n-merged"')
-  expect(source).toContain('"rootDirs":["/build/app"]')
+test.each([
+  ['the dev server', true, false],
+  ['the prerenderer', false, true],
+])('%s has the build paths', (_, dev, prerender) => {
+  expect(evaluatePrivate(bundle(dev, prerender))).toEqual({
+    debug: false,
+    rootDirs: ['/build/app'],
+    payloadFsDir: '/build/app/.nuxt/i18n-merged',
+  })
 })

@@ -1,10 +1,17 @@
+import { readFileSync, statSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterAll, describe, expect, test } from '../helpers/guarded-test.ts'
 import { gotoSettled, resetHmr, type PayloadValue } from '../helpers/journeys-d'
+import { pollUntil } from '../helpers/sequential'
+import { runCommand } from '../helpers/subprocess'
 import { createTranslationWatcherFiles, waitForTranslationHtmlValue, waitForTranslationPayloadValue } from '../helpers/translation-watcher-hmr'
 import { translationWatcherTmpRoots } from '../recipes.ts'
 
 // Patches only the temp copy behind `translation-watcher-tmp`; the repo fixture is never written.
 const files = createTranslationWatcherFiles(translationWatcherTmpRoots.watcher)
+// a server route the last test edits, so Nitro rebuilds and re-imports the templates `nuxi typecheck` rewrote
+const probeFile = join(translationWatcherTmpRoots.watcher, 'server/api/prepare-probe.get.ts')
+const probeSource = readFileSync(probeFile, 'utf-8')
 
 const PRISTINE: PayloadValue[] = [
   ['index', 'en', 'hello', 'Hello EN'],
@@ -22,6 +29,7 @@ describe('J10 dev HMR: translation watcher (premerged)', { timeout: 240_000 }, (
 
   afterAll(() => {
     files.restoreAll()
+    writeFileSync(probeFile, probeSource)
   })
 
   test('edit locale files while browsing', async ({ page, goto, baseURL }) => {
@@ -122,5 +130,42 @@ describe('J10 dev HMR: translation watcher (premerged)', { timeout: 240_000 }, (
     files.patchFixtureFile('vendor/locales/en.json', (current) => ({ ...current, fromVendor: 'From Vendor EN HMR' }))
     await waitForTranslationPayloadValue(baseURL!, 'index', 'en', 'fromVendor', 'From Vendor EN HMR')
     await gotoSettled(page, goto, baseURL!, '/en', '#from-vendor', 'From Vendor EN HMR')
+  })
+
+  test('nuxi typecheck / prepare in the same folder keeps the dev server working', async ({ page, goto, baseURL }) => {
+    await resetHmr(files, baseURL!, PRISTINE)
+    const probe = new URL('api/prepare-probe', baseURL!.endsWith('/') ? baseURL! : `${baseURL}/`)
+    let answer = ''
+    // a rebuild is done when the route answers `body`, or when the server fails (503 is Nitro still reloading)
+    const waitForRebuild = (body: string) =>
+      pollUntil(
+        async () => {
+          const response = await fetch(probe, { redirect: 'manual' }).catch(() => null)
+          answer = `${response?.status ?? 0} ${await response?.text().catch(() => '')}`.slice(0, 300)
+          return answer === `200 ${body}` || (!!response && response.status >= 500 && response.status !== 503)
+        },
+        { timeoutMs: 60_000, message: () => `no Nitro rebuild: /api/prepare-probe answers ${answer}` },
+      )
+    await waitForRebuild('probe')
+
+    // step 1: `nuxi typecheck` writes the templates in place under the running server; so does `nuxi prepare`
+    // when a dev server holds the build lock (this harness runs dev with NUXT_IGNORE_LOCK, so prepare would
+    // clear .nuxt and the dev server would reload from scratch). Its type check result is not the point here.
+    const configFile = join(translationWatcherTmpRoots.watcher, '.nuxt/i18n.config.mjs')
+    const written = statSync(configFile).mtimeMs
+    await runCommand('npx', ['nuxi', 'typecheck'], { cwd: translationWatcherTmpRoots.watcher }).catch(() => '')
+    expect(statSync(configFile).mtimeMs).toBeGreaterThan(written)
+
+    // step 2: an edit of a server route makes Nitro rebuild and re-import .nuxt/i18n.config.mjs. Every
+    // route answered 500 when that file had lost the build paths: the watcher plugin threw on `rootDirs`.
+    writeFileSync(probeFile, probeSource.replace("'probe'", "'probe after typecheck'"))
+    await waitForRebuild('probe after typecheck')
+    expect(answer).toBe('200 probe after typecheck')
+    await waitForTranslationPayloadValue(baseURL!, 'index', 'en', 'hello', 'Hello EN')
+
+    // step 3: the watcher still runs: an edit reaches the payload and the page
+    files.patchFile('en.json', (current) => ({ ...current, hello: 'Hello EN after typecheck' }))
+    await waitForTranslationPayloadValue(baseURL!, 'index', 'en', 'hello', 'Hello EN after typecheck')
+    await gotoSettled(page, goto, baseURL!, '/en', '#hello', 'Hello EN after typecheck')
   })
 })

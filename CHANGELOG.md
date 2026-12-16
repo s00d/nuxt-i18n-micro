@@ -1,6 +1,26 @@
 # Changelog
 
 
+## v4.1.7
+
+[compare changes](https://github.com/s00d/nuxt-i18n-micro/compare/v4.1.6...v4.1.7)
+
+### 🩹 Fixes
+
+- Nuxi prepare / typecheck no longer break a running dev server ([73ff9a97](https://github.com/s00d/nuxt-i18n-micro/commit/73ff9a97))
+
+### ✅ Tests
+
+- The dev server keeps answering after nuxi typecheck rewrites .nuxt ([90467a94](https://github.com/s00d/nuxt-i18n-micro/commit/90467a94))
+- The probe route imports defineEventHandler, as the unit typecheck reads fixtures ([d4cb079f](https://github.com/s00d/nuxt-i18n-micro/commit/d4cb079f))
+- Log every step of the prepare/typecheck dev test ([a538ecdd](https://github.com/s00d/nuxt-i18n-micro/commit/a538ecdd))
+- Log the dev server's Nitro build events and bound each probe request ([2c1ee04e](https://github.com/s00d/nuxt-i18n-micro/commit/2c1ee04e))
+- Probe the dev server only after Nitro finished the rebuild typecheck started ([5702dd35](https://github.com/s00d/nuxt-i18n-micro/commit/5702dd35))
+
+### ❤️ Contributors
+
+- Pavel Kuzmin ([@s00d](https://github.com/s00d))
+
 ## v4.1.6
 
 [compare changes](https://github.com/s00d/nuxt-i18n-micro/compare/v4.1.5...v4.1.6)
